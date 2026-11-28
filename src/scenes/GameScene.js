@@ -5,7 +5,7 @@ import { ENEMIES, enemyInfo } from '../data/enemies.js';
 import { LEVELS, waveGroups, rampOf, isMassive } from '../data/levels.js';
 import { DTYPES, HERO_DTYPE, NO_AIR, predomOf } from '../data/damage.js';
 import { load, save } from '../storage.js';
-import { has, gemRates, COINS_PER_KILL, pathTierUnlocked, towerUnlocked, START_LIVES, wallLives, maxSlots } from '../data/tree.js';
+import { excessBonus, has, gemRates, COINS_PER_KILL, pathTierUnlocked, towerUnlocked, START_LIVES, wallLives, maxSlots } from '../data/tree.js';
 import { makeButton, woodPanel, iconButton, infoIcon, hideTip, title } from '../ui.js';
 import { glossaryFor } from '../data/glossary.js';
 import { iconKeyFor } from '../upgradeIcons.js';
@@ -845,7 +845,8 @@ export default class GameScene extends Phaser.Scene {
   // Llamar a la siguiente oleada (botón o barra espaciadora). Cuanto antes, más suministros de premio.
   // Suministros que da la siguiente oleada: se reciben al instante, en cuanto empieza (30 + 6 por oleada)
   waveBonus() {
-    return Math.round((20 + 4 * (this.waveNo + 1)) * 1.5 * (this.infernal ? 0.75 : 1));
+    // + Excedente (árbol): suministros extra al pasar a la siguiente oleada
+    return Math.round((20 + 4 * (this.waveNo + 1)) * 1.5 * (this.infernal ? 0.75 : 1)) + excessBonus(this.sv);
   }
 
   // segundos que faltan para poder avanzar la siguiente oleada (mínimo 15 s desde que empezó la anterior)

@@ -1,6 +1,6 @@
 // Árbol de mejoras permanente, dibujado como una constelación que sale del nodo central.
 // - Nodo central (root): desbloquea todas las ramas.
-// - Economía: Víveres (1 cerebro) -> Víveres 2 -> Mercader. De Mercader cuelga Gemas (1 cerebro) y se desbloquea el Rey Midas.
+// - Economía: Víveres (60 monedas) -> Víveres 2 -> Mercader. De Mercader cuelga Gemas (1 cerebro) y se desbloquea el Rey Midas.
 //   Las monedas ya no caen durante la partida: se dan al final, en proporción a los zombis abatidos (COINS_PER_KILL).
 // - Murallas: +5 vidas del castillo cada una (se empieza con 10).
 // - Personajes: Bárbaro y Elfo vienen desbloqueados; Alquimista y Mago se pagan.
@@ -26,7 +26,7 @@ add('root', { name: 'Cuartel de Evelmore', desc: 'Primera mejora: desbloquea tod
 // Monedas por zombi abatido, que se dan al final de cada partida (ya no hay mejoras de botín)
 export const COINS_PER_KILL = 0.6;
 const RICH = [
-  ['rich_1', 'Víveres', '+40 suministros al empezar cada nivel. Cuesta 1 cerebro.', 1, 'brains'],
+  ['rich_1', 'Víveres', '+40 suministros al empezar cada nivel. Cuesta 60 monedas.', 60],
   ['rich_2', 'Víveres 2', 'Empiezas cada nivel con +60 suministros (en total; sustituye a Víveres). Cuesta 80 monedas.', 80],
   ['rich_3', 'Mercader', 'Vender un héroe devuelve el 85%. Desbloquea el Rey Midas y las gemas.', 100],
 ];
@@ -228,6 +228,20 @@ CHAIN.forEach(([id, name, desc, cost, icon, color, cur], k) => {
   const prev = k ? CHAIN[k - 1][0] : 'root';
   add(id, { name, desc, cost, cur, icon, req: [prev], parent: prev, color }, at({ x: 0, y: 0 }, CHAIN_ANGLE, 140 + 150 * k));
 });
+
+// ---- Excedente: suministros extra al pasar a la siguiente oleada (los niveles se suman: 15 + 20 + 25 = 60)
+const EXCESS = [
+  ['excess_1', 'Excedente', '+15 suministros al pasar a la siguiente oleada. Cuesta 250 monedas.', 250, 'coins', 15],
+  ['excess_2', 'Excedente 2', '+20 suministros más al pasar a la siguiente oleada (se suma a Excedente: +35 en total). Cuesta 1 cerebro.', 1, 'brains', 20],
+  ['excess_3', 'Excedente 3', '+25 suministros más al pasar a la siguiente oleada (+60 en total). Cuesta 600 monedas.', 600, 'coins', 25],
+];
+const EXCESS_ANGLE = bestChainAngle(EXCESS.length, 140, 140);
+EXCESS.forEach(([id, name, desc, cost, cur], k) => {
+  const prev = k ? EXCESS[k - 1][0] : 'root';
+  add(id, { name, desc, cost, cur, icon: '📦', req: [prev], parent: prev, color: 0xf0b27a }, at({ x: 0, y: 0 }, EXCESS_ANGLE, 140 + 140 * k));
+});
+// suministros extra por oleada según el nivel de Excedente comprado
+export const excessBonus = (s) => EXCESS.reduce((v, [id, , , , , bonus]) => v + (s.nodes[id] ? bonus : 0), 0);
 
 export const FREE_NODES = ['char_bar', 'char_elf']; // vienen desbloqueados
 
