@@ -166,7 +166,6 @@ export const NewTowers = {
     if (e.dead) return;
     e.curseUntil = this.now + 8;
     e.curser = t;
-    this.ntShred(e, 8, 0.1); // el maldito recibe un 10% más de daño
   },
 
   // Un nigromante golpea a un zombi: a los 3 ataques lo maldice; con Pacto de sangre los malditos pierden un 3% de su vida máxima por ataque
@@ -1353,6 +1352,8 @@ export const NewTowers = {
 
   // pacto de sangre (cada fotograma, por zombi)
   ntEnemyTick(e, dt) {
+    // Maldición de debilidad: el maldito pierde 3 puntos de armadura (resistencia normal) cada segundo
+    if (e.curseUntil > this.now && e.res && e.res.normal > 0) e.res.normal = Math.max(0, e.res.normal - 0.03 * dt);
     if (e.rootUntil > this.now && e.rootSrc && this.towers.includes(e.rootSrc) && e.rootSrc.ups.A >= 2) {
       this.damage(e, 30 * dt * this.tierBoost(e.rootSrc) * (e.rootSrc.auraDmg || 1), { dot: true, src: e.rootSrc }); // Espinas
     }
@@ -1504,10 +1505,11 @@ export const NewTowers = {
         a.lineStyle(4, 0xffd700, 1);
         a.strokeCircle(t.x, t.y + 6, 38);
       }
-      // Fuego orbital del Mago: 3 bolas de fuego girando
+      // Fuego orbital del Mago: 3 bolas de fuego girando (6 con Orbe doble)
       if (t.type === 'mago' && t.ups.B >= 3) {
-        for (let i = 0; i < 3; i++) {
-          const ang = (t.orbAng || 0) + (i * Math.PI * 2) / 3;
+        const nOrb = t.ups.C >= 3 ? 6 : 3;
+        for (let i = 0; i < nOrb; i++) {
+          const ang = (t.orbAng || 0) + (i * Math.PI * 2) / nOrb;
           const fx = t.x + Math.cos(ang) * 62, fy = t.y + Math.sin(ang) * 62;
           a.fillStyle(0xff6d00, 0.35);
           a.fillCircle(fx, fy, 13);

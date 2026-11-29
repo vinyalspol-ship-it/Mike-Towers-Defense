@@ -12,6 +12,7 @@ Tower defense 2D de zombis para navegador y móvil, hecho con Phaser 4.2 y Vite 
 
 ## Pendiente
 - Subido el 29/11: regalo único de 2 lingotes (`giftIngots` en el guardado, aviso en el menú), Estacas/Refuerzos, Excedente 4, Alquimista por 500 de oro, Rayo de almas con Tormenta de almas, Midas/Alquimista. Después: Refuerzos 1 y 2 cuestan 1 y 2 lingotes de oro (el árbol admite ya nodos de lingotes), Estacas se desbloquea con Lanzamiento automático, estacas más separadas del castillo y arreglo del toque en la cabeza de los héroes (zona de toque = dibujo entero).
+- Cambios locales SIN subir (29/11 tarde): segunda tanda de la ficha (Elfo, Alquimista, Mago, Nigromante) aplicada al juego y a Drive; falta que el usuario confirme las dudas (ultracrítico de Magia oscura 5%, Punta de acero +4, veneno x5 = 55/s, armadura del maldito = 3 puntos de resistencia normal por segundo).
 - Notas Midas/Alquimista aplicadas y confirmadas por el usuario el 29/11.
 - La Apocalipsis del Nigromante hace un 30% de la vida máxima sin tope (contra el Emperador, 21.000): propuesto ponerle tope; el usuario no ha decidido.
 - Nitidez: el juego se dibuja a 1280x720 y se estira. Arreglo previsto más adelante (dibujar a la resolución de la pantalla). Ya hay textos a resolución x2-3 en `main.js`.
@@ -41,6 +42,6 @@ Tower defense 2D de zombis para navegador y móvil, hecho con Phaser 4.2 y Vite 
 
 ## Documentos en Google Drive (carpeta «TWR DEF», id `1vUKV_8ittWUXTt0e4tXHgSFqUkuMTFNc`)
 - Subcarpetas: «1. Diseño e ideas» (`1N5H1CQ7Xg48UN0iUmyCN4zJkbDVHFnXb`), «2. Actualizaciones y parches» (`1Q6pya2kEhfjRP8u-L7G1YhkxR6_cJPsr`), «3. Fichas y datos del juego» (`1HKbO1y5PGxlVaEy6Qqyn5vlmBltZhGOS`), «4. Archivo (versiones antiguas)» (`1Q4yZsRMJG2vXn0dvRs5ZuPpp2wS4o1Vt`).
-- Ficha vigente de habilidades: «2026-11-29 · Fichas de habilidades de los héroes» (`1gld2WLjiNOhL5wU0038qiH3BgYZyyMBKbDkw5JBLLcw`, regenerada el 29/11 tras Midas/Alquimista y Nigromante; la anterior está en el Archivo). El usuario la edita a mano y pide aplicar sus cambios al juego; después se regenera con `tools/documentos/fichas-habilidades.mjs` y la anterior pasa al Archivo.
+- Ficha vigente de habilidades: «2026-11-29 · Fichas de habilidades de los héroes» (`1N3RRUMD6gNqsX2UP1n6euj_qna39klKMbZ51xvfDPLw`, regenerada el 29/11 tras Midas/Alquimista y Nigromante; la anterior está en el Archivo). El usuario la edita a mano y pide aplicar sus cambios al juego; después se regenera con `tools/documentos/fichas-habilidades.mjs` y la anterior pasa al Archivo.
 - Ficha de zombis: «2026-11-27 · Zombis» (`1IM808TK_Iw3ybDZRJfTEwVqfM6J_m4GrrL_gxSGhleo`).
 - Documentos del usuario (los escribe él; no se pueden mover ni renombrar desde aquí): «Actualización General» (`1hFRR9pPJdEw5fllhm1PP2-YakR91VxJiHMzrrUzVI54`, ya aplicada), «Patch_26/11» (aplicado), notas Midas/Alquimista (`1y8onprDCkW1jZwN6PZuc8wMytM7Z4oIsMOyO_smYg0w`, sin aplicar), «Niveles de mazmorra infinita» (`1LNlsP4t_28z_K7J8smPzpNQoToXVaJS451L2idakcs8`, idea futura), diseño original (`1PmlYIbGHkANhhPgoWIOBgQDrL423cNqOjaV-bO5kdUU`).

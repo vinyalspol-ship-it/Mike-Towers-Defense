@@ -68,8 +68,8 @@ export const TOWERS = {
           { name: 'Cazador', desc: '+5% daño por zombi cercano (máx. x2)', cost: 60 },
           {
             name: 'Magia oscura',
-            desc: 'Daño de oscuridad, +1 de penetración y Tasa de Ultracrítico: +10%',
-            doc: 'Las flechas del Elfo pasan a hacer daño de oscuridad (más daño a los que resisten la luz). +1 de penetración y +10% de probabilidad de ultracrítico (x10 de daño).',
+            desc: 'Daño de oscuridad, +1 de penetración y Tasa de Ultracrítico: +5%',
+            doc: 'Las flechas del Elfo pasan a hacer daño de oscuridad (más daño a los que resisten la luz). +1 de penetración y +5% de probabilidad de ultracrítico (x10 de daño).',
             cost: 120,
           },
           { name: 'Ejecutor', desc: 'x3 de daño a zombis con menos del 35% de vida', cost: 210 },
@@ -78,10 +78,10 @@ export const TOWERS = {
       B: {
         name: 'Maestro del arco',
         tiers: [
-          { name: 'Ojo de águila', desc: '+20% de alcance', cost: 40 }, // 35 en partida (los niveles 1 y 2 cuestan un 15% menos)
-          { name: 'Doble flecha', desc: 'Dispara +1 flecha', cost: 65 },
+          { name: 'Ojo de águila', desc: '+25% de alcance', cost: 40 }, // 35 en partida (los niveles 1 y 2 cuestan un 15% menos)
+          { name: 'Doble flecha', desc: 'Dispara +2 flechas hacia los lados', cost: 65 },
           { name: 'Ojo de halcón', desc: '+40% de alcance y +30% de probabilidad de crítico', doc: '+40% de alcance y +30% de probabilidad de crítico (x2 de daño)', cost: 115 },
-          { name: 'Lluvia de flechas', desc: 'ACTIVA: cae sobre todos los zombis y los Elfos hacen ataques ultracríticos durante 6 s (17 s)', cost: 200 },
+          { name: 'Lluvia de flechas', desc: 'ACTIVA: cae sobre todos los zombis y los Elfos hacen mas ataques ultracríticos durante 6 s (17 s)', cost: 200 },
         ],
       },
       C: {
@@ -95,7 +95,7 @@ export const TOWERS = {
             doc: 'Las flechas que atraviesan a un enemigo se redirigen en forma de curva hacia el siguiente enemigo.',
             cost: 190, // 150 en partida
           },
-          { name: 'Punta de acero', desc: '+5 de penetración', doc: '+5 de penetración: cada flecha atraviesa a 5 zombis más.', cost: 390 }, // 290 en partida
+          { name: 'Punta de acero', desc: '+4 de penetración', doc: '+4 de penetración: cada flecha atraviesa a 4 zombis más.', cost: 390 }, // 290 en partida
         ],
       },
     },
@@ -115,9 +115,9 @@ export const TOWERS = {
         name: 'Pócima expansiva',
         tiers: [
           { name: 'Poción grande', desc: 'Poción y zona un 30% mayores', cost: 45 },
-          { name: 'Residuo duradero', desc: 'La zona dura +3 s', cost: 65 }, // inventada
+          { name: 'Residuo duradero', desc: 'La zona dura +3 s y hace el doble de daño', cost: 65 }, // inventada
           { name: 'Lanzador veloz', desc: 'Lanza un 30% más rápido', cost: 110 }, // inventada
-          { name: 'Pócima potenciadora', desc: 'Tras 6 ataques, la 7ª poción cae sobre un héroe cercano y duplica su daño durante 8 segundos (no se acumula)', cost: 200 }, // inventada
+          { name: 'Pócima potenciadora', desc: 'Tras 6 ataques, la 7ª poción cae sobre el héroe mas cercano y duplica su daño durante 8 segundos (no se acumula)', cost: 200 }, // inventada
         ],
       },
       B: {
@@ -130,7 +130,7 @@ export const TOWERS = {
             doc: 'Tras atacar tres veces carga una poción dorada que convierte a los zombis en dorados',
             cost: 65,
           },
-          { name: 'Doble frasco', desc: 'Lanza 2 pociones a la vez', cost: 115 }, // inventada
+          { name: 'Doble frasco', desc: 'Lanza 1 pocion extra tras disparar', cost: 115 }, // inventada
           {
             name: 'Pócima dorada',
             desc: 'ACTIVA: pócima enorme que vuelve dorados a los zombis (25 s)',
@@ -174,8 +174,8 @@ export const TOWERS = {
           },
           {
             name: 'Supernova',
-            desc: 'Cada 5º hechizo: aura de luz con daño continuo.',
-            doc: 'Cada 5º hechizo: el hechizo gana un aura de luz que hace mucho daño continuo a los zombis cercanos (daño de luz).',
+            desc: 'Cada 4º hechizo: aura de luz con daño continuo.',
+            doc: 'Cada 4º hechizo: el hechizo gana un aura de luz que hace mucho daño continuo a los zombis cercanos (daño de luz).',
             cost: 190,
           },
         ],
@@ -183,7 +183,7 @@ export const TOWERS = {
       B: {
         name: 'Piromante',
         tiers: [
-          { name: 'Poder ígneo', desc: '+25% de daño', cost: 50 },
+          { name: 'Poder ígneo', desc: '+30% de daño', cost: 50 },
           {
             name: 'Piroclasto',
             desc: 'Cada 3 ataques: disparo volcánico (x2 daño, más radio, prende)',
@@ -204,7 +204,7 @@ export const TOWERS = {
         tiers: [
           { name: 'Orbe gélido', desc: 'Ralentiza un 25% durante 8 s (no acumulable)', doc: 'Ralentiza un 25% durante 8s. El efecto gélido no es acumulable.', cost: 45 },
           { name: 'Largo alcance', desc: '+30% de alcance', cost: 65 },
-          { name: 'Orbe doble', desc: 'Lanza otro orbe gélido tras disparar', cost: 140 },
+          { name: 'Orbe doble', desc: 'Lanza otro orbe gélido tras disparar. Afecta a Fuego orbital.', cost: 140 },
           {
             name: 'Cadena de rayos',
             desc: 'Cada 4 s: rayo eléctrico que salta entre muchos enemigos (daño eléctrico, +50%)',
@@ -302,6 +302,11 @@ FIXED_COST.mago = { 'Cadena de rayos': 300, 'Orbe arcano': 350, 'Fuego orbital':
 FIXED_COST.barbaro = { 'Tajo fulminante': 200 };
 Object.assign(FIXED_COST.elfo, { 'Disparo rápido': 30, 'Magia oscura': 150, 'Ejecutor': 175, 'Flechas afiladas': 65, 'Telequinesis': 130 });
 Object.assign(FIXED_COST.lancero, { 'Ataque fantasma': 500 });
+// Costes decididos por el usuario en la ficha del 29/11 (segunda tanda)
+Object.assign(FIXED_COST.elfo, { 'Lluvia de flechas': 460 });
+Object.assign(FIXED_COST.alquimista, { 'Residuo duradero': 90, 'Ácido concentrado': 40, 'Doble frasco': 200 });
+Object.assign(FIXED_COST.nigromante, { 'Maldición de debilidad': 90, 'Contagio': 110 });
+Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40, 'Hechizo veloz': 60, 'Eco arcano': 270 });
 FIXED_COST.monje = { 'Misericordia': 40, 'Bendición celestial': 160 };
 for (const [id, list] of Object.entries(FIXED_COST)) {
   for (const u of Object.values(TOWERS[id].paths).flatMap((p) => p.tiers)) if (list[u.name] !== undefined) u.cost = list[u.name];

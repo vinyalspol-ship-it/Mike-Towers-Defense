@@ -295,6 +295,27 @@ set('druida', 'A', 3, 'Durante cada oleada planta un ent en el punto del camino 
 set('druida', 'B', 0, 'Cada 14 s, si no tiene lobo, suelta un lobo durante 12 s: corre hacia el zombi más cercano (velocidad 175) y lo muerde cada 0,5 s (30 de daño).');
 set('druida', 'C', 0, 'Cada 3er disparo es una astilla afilada con x3 de daño.');
 
+// ---- Segunda tanda de cambios del usuario (29/11/2026, tarde): Elfo, Alquimista, Mago y Nigromante
+BASE.elfo = BASE.elfo.replace('Daño 9 por flecha', 'Daño 8 por flecha');
+BASE.alquimista = BASE.alquimista.replace('cada 2,4 s', 'cada 2 s');
+set('elfo', 'A', 2, 'Las flechas pasan a hacer daño de oscuridad en vez de normal (x1,5 contra los que resisten la luz). +1 de penetración. Cada flecha tiene un 5% de probabilidad de ultracrítico: x10 de daño (sale el texto ULTRA). Si no hay ultracrítico, aún puede hacer crítico normal.');
+set('elfo', 'B', 0, 'Alcance +25% (se suma con Ojo de halcón: +65% en total).');
+set('elfo', 'B', 1, 'Cada salva dispara 3 flechas en lugar de 1; las dos nuevas salen con un ángulo de 10 grados respecto a la central (una a cada lado), vuelan en línea recta y golpean a lo que se cruce.');
+set('elfo', 'B', 3, 'Habilidad activa, recarga 17 s. Cae una flecha del cielo sobre cada zombi del mapa: a los 0,42 s le hace 5 veces el daño del Elfo ignorando resistencias. Además, durante 6 s todos los Elfos tienen +15% de probabilidad de ultracrítico (x10 de daño), que se suma al 5% de Magia oscura.');
+set('elfo', 'C', 2, 'Al atravesar, la flecha busca el zombi más cercano por delante (hasta 280 de distancia y 140 grados de desvío) y gira hacia él en curva. Necesita penetración para funcionar.');
+set('elfo', 'C', 3, '+4 de penetración: cada flecha puede atravesar 4 zombis más.');
+set('alquimista', 'A', 1, 'La zona dura 3 s más (de 3 a 6 s) y hace el doble de daño.');
+set('alquimista', 'A', 2, 'Tiempo entre pociones / 1,3: de 2 s a unos 1,54 s.');
+set('alquimista', 'B', 2, 'Lanza 2 pociones: la segunda sale 0,3 s después de la primera y va al último zombi dentro del alcance.');
+set('alquimista', 'C', 2, 'La zona envenena: 11 de daño de veneno por segundo durante 10 s. No se acumula: un zombi ya envenenado no se vuelve a envenenar hasta que se le pasa. Los inmunes al veneno no lo sufren.');
+set('alquimista', 'C', 3, 'El veneno hace x5: 55 de daño por segundo durante 10 s.');
+set('mago', 'A', 3, 'Cada 4º hechizo lleva un aura de luz: mientras vuela, daña a los zombis a menos de 60 (5,4 veces su daño por segundo) y al impactar deja una zona de luz durante 4 s que hace 8 veces su daño por segundo. Daño de luz.');
+set('mago', 'B', 0, 'Daño x1,3: de 18 a 23,4 por hechizo.');
+set('mago', 'B', 2, 'Tres bolas de fuego giran sin parar alrededor del Mago, a 62 píxeles de él. Cada zombi que toca una bola (también voladores) recibe 250 de daño de fuego por segundo mientras la toque.');
+set('mago', 'C', 2, 'Tras cada hechizo, a los 0,25 s lanza un segundo hechizo (con el mismo efecto gélido) al primer zombi de su lista. Junto con la habilidad de Fuego orbital, añade 3 bolas al anillo (6 en total).');
+set('mago', 'C', 3, 'Cada 4 s, si tiene zombis a su alcance, lanza un rayo eléctrico que salta casi al instante (cada 0,06 s) entre hasta 14 zombis, buscando cada vez el más cercano a menos de 235. Cada salto hace 5 veces el daño de un hechizo, daño eléctrico.');
+set('nigromante', 'B', 0, 'Cada nigromante cuenta sus ataques a cada zombi: al 2º ataque lo maldice durante 8 s (se renueva con cada ataque). El maldito pierde 3 puntos de armadura (resistencia normal) cada segundo, hasta llegar a 0.');
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, b) => `<td>${b ? '<b>' : ''}${esc(c)}${b ? '</b>' : ''}</td>`;
 const table = (head, rows) => `<table border="1" cellpadding="5" style="border-collapse:collapse"><tr>${head.map((h) => cell(h, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => cell(c)).join('')}</tr>`).join('')}</table>`;

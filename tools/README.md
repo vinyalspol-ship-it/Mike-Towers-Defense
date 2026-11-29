@@ -13,6 +13,7 @@ Ejecutar cada script desde su carpeta: `cd tools/pruebas` y `node <script>.mjs`.
 | `ruleta.mjs` | Regalo cada 4 h, tiradas de la ruleta, inventario de tiquets y su uso en partida. |
 | `estacas.mjs`, `estacas-vis.mjs` | Estacas (absorben vidas), Refuerzos (cartas gratis), Excedente 4, coste del Alquimista y capturas del árbol. |
 | `seleccion.mjs` | Coloca héroes (arrastre, clic, cartas gratis) y los pincha en pies, centro y cabeza: detecta si no se selecciona. |
+| `cambios-fichas.mjs` | Flechas laterales del Elfo, Doble frasco, 6 bolas del Mago y pérdida de armadura del maldito. |
 | `regalo.mjs` | Regalo único de 2 lingotes y su aviso (el resto de pruebas llevan `giftIngots: true` para que el aviso no tape el menú). |
 | `nigromante-rayo.mjs` | Daño del Rayo de almas según las almas (Tormenta de almas). |
 | `estudio-dano.mjs <héroes> <salida.json>` | Daño por segundo de cada héroe en sus 6 combinaciones máximas (horda y jefe, sin resistencias). Ejemplo: `node estudio-dano.mjs elfo,mago estudio.json`. |

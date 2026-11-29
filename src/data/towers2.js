@@ -225,7 +225,7 @@ export const EXTRA_TOWERS = {
       B: {
         name: 'Maldiciones',
         tiers: [
-          { name: 'Maldición de debilidad', desc: 'Maldice a un enemigo tras atacarlo 2 veces. El maldito recibe un 10% más de daño', cost: 45 },
+          { name: 'Maldición de debilidad', desc: 'Maldice a un enemigo tras atacarlo 2 veces. El maldito pierde 3 de armadura cada segundo', cost: 45 },
           { name: 'Contagio', desc: 'Al morir el maldito, la maldición salta a otro zombi aleatorio', cost: 80 },
           { name: 'Pacto de sangre', desc: 'Los malditos pierden un 3% de su vida máxima cada vez que un nigromante los ataca (máx. 300 a jefes y minijefes)', cost: 260 },
           { name: 'Apocalipsis', desc: 'ACTIVA: todos los malditos explotan: 30% de su vida máxima en área (35 s)', cost: 560 },

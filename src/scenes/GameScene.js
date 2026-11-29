@@ -1260,24 +1260,25 @@ export default class GameScene extends Phaser.Scene {
         o.slash = A >= 4; // Tajo fulminante
         break;
       case 'elfo':
-        o.dmg = 9;
+        o.dmg = 8;
         o.interval = 0.8 / (A >= 1 ? 1.35 : 1); // Disparo rápido: +35%
-        o.range = 250 * 0.85 * (1 + (B >= 1 ? 0.2 : 0) + (B >= 3 ? 0.4 : 0)); // empieza con un 15% menos de alcance
-        o.arrows = 1 + (B >= 2 ? 1 : 0);
+        o.range = 250 * 0.85 * (1 + (B >= 1 ? 0.25 : 0) + (B >= 3 ? 0.4 : 0)); // empieza con un 15% menos de alcance
+        o.arrows = 1;
+        o.sideArrows = B >= 2; // Doble flecha: +2 flechas laterales a 10 grados de la central
         o.crit = B >= 3 ? 0.3 : 0; // Ojo de halcón: +30% de probabilidad de crítico (x2)
         o.density = A >= 2;
         o.dark = A >= 3;
-        // ultracrítico (x10): Magia oscura +10%; durante la Lluvia de flechas, +40%
-        o.ultra = (A >= 3 ? 0.1 : 0) + (this.buffs.rain > 0 ? 0.4 : 0);
+        // ultracrítico (x10): Magia oscura +5%; durante la Lluvia de flechas, +15%
+        o.ultra = (A >= 3 ? 0.05 : 0) + (this.buffs.rain > 0 ? 0.15 : 0);
         o.execute = A >= 4;
         o.slow = C >= 2; // Flechas gélidas
         // penetración: Flechas afiladas (C1) +1, Magia oscura (A3) +1, Punta de acero (C4) +3
-        o.pierce = (C >= 1 ? 2 : 0) + (A >= 3 ? 1 : 0) + (C >= 4 ? 5 : 0); // Flechas afiladas +2, Magia oscura +1, Punta de acero +5
+        o.pierce = (C >= 1 ? 2 : 0) + (A >= 3 ? 1 : 0) + (C >= 4 ? 4 : 0); // Flechas afiladas +2, Magia oscura +1, Punta de acero +4
         o.tele = C >= 3; // Telequinesis: la flecha se curva hacia el siguiente enemigo
         break;
       case 'alquimista':
-        o.dmg = 9 * (B >= 1 ? 1.3 : 1) * (C >= 1 ? 1.2 : 1); // daño por segundo dentro de la zona (Gran alcance: +20%)
-        o.interval = 2.4 / (A >= 3 ? 1.3 : 1);
+        o.dmg = 9 * (B >= 1 ? 1.3 : 1) * (C >= 1 ? 1.2 : 1) * (A >= 2 ? 2 : 1); // daño por segundo dentro de la zona (Gran alcance: +20%; Residuo duradero: x2)
+        o.interval = 2.0 / (A >= 3 ? 1.3 : 1);
         o.range = 161 * (C >= 1 ? 1.2 : 1); // 70% del alcance anterior (230)
         o.zoneR = 40 * (A >= 1 ? 1.3 : 1);
         o.zoneLife = 3 + (A >= 2 ? 3 : 0);
@@ -1285,13 +1286,13 @@ export default class GameScene extends Phaser.Scene {
         o.goldCharge = B >= 2; // Transmutación: cada 4ª poción vuelve dorados a los zombis
         o.corrode = C >= 2;
         o.poison = C >= 3;
-        o.poisonDps = 6 * (C >= 4 ? 5 : 1); // Ácido sulfúrico: el veneno hace x5
+        o.poisonDps = 11 * (C >= 4 ? 5 : 1); // Ácido sulfúrico: el veneno hace x5
         o.epidemic = false;
         o.impact = false;
         o.booster = A >= 4; // Pócima potenciadora
         break;
       case 'mago':
-        o.dmg = 18 * (B >= 1 ? 1.25 : 1); // antes 22
+        o.dmg = 18 * (B >= 1 ? 1.3 : 1); // antes 22
         o.interval = 1.6 / (A >= 2 ? 1.2 : 1);
         o.range = 115 * (C >= 2 ? 1.3 : 1); // Largo alcance: +30%
         o.blast = 50 * (A >= 1 ? 1.25 : 1);
@@ -1377,7 +1378,7 @@ export default class GameScene extends Phaser.Scene {
         live.forEach((e) => {
           const arrows = [0, 1, 2].map(() => ({ dx: (Math.random() - 0.5) * 26, dy: (Math.random() - 0.5) * 10, delay: Math.random() * 0.15 }));
           this.effects.push({ kind: 'arrowrain', x: e.x, y: e.y, life: 1.1, max: 1.1, arrows });
-          this.timers.push({ t: 0.42, fn: () => !e.dead && this.damage(e, s.dmg * 2.5, { ignoreResist: true, src: t }) });
+          this.timers.push({ t: 0.42, fn: () => !e.dead && this.damage(e, s.dmg * 5, { ignoreResist: true, src: t }) });
         });
         // más flechas por todo el mapa (solo efecto)
         for (let i = 0; i < 26; i++) {
@@ -1385,7 +1386,7 @@ export default class GameScene extends Phaser.Scene {
           const ay = MAP_Y + 40 + Math.random() * (this.WH - 80);
           this.effects.push({ kind: 'arrowrain', x: ax, y: ay, life: 1.1, max: 1.1, arrows: [{ dx: 0, dy: 0, delay: Math.random() * 0.3 }] });
         }
-        this.buffs.rain = 6; // 6 s de ultracríticos
+        this.buffs.rain = 6; // 6 s con +15% de ultracríticos
         break;
       case 'alquimista': {
         if (!live.length) return;
@@ -1938,15 +1939,16 @@ export default class GameScene extends Phaser.Scene {
       if (t.bloodT <= 0) t.blood = 0;
     }
     if (t.type === 'barbaro' && t.ups.C >= 3) t.charge += dt;
-    // Fuego orbital (Mago B3): 3 bolas de fuego giran a su alrededor; 120 de daño por segundo a los que tocan
+    // Fuego orbital (Mago B3): 3 bolas de fuego giran a su alrededor (6 con Orbe doble); 250 de daño por segundo a los que tocan
     if (t.type === 'mago' && t.ups.B >= 3) {
       t.orbAng = (t.orbAng || 0) + dt * 2.4;
+      const nOrb = t.ups.C >= 3 ? 6 : 3;
       for (const e of this.enemies) {
         if (e.dead) continue;
-        for (let i = 0; i < 3; i++) {
-          const a = t.orbAng + (i * Math.PI * 2) / 3;
+        for (let i = 0; i < nOrb; i++) {
+          const a = t.orbAng + (i * Math.PI * 2) / nOrb;
           if (dist2(t.x + Math.cos(a) * 62, t.y + Math.sin(a) * 62, e.x, e.y) <= 14 + e.def.size * 0.3) {
-            this.damage(e, 120 * dt, { src: t, dtype: 'fuego', dot: true });
+            this.damage(e, 250 * dt, { src: t, dtype: 'fuego', dot: true });
             break;
           }
         }
@@ -1959,7 +1961,7 @@ export default class GameScene extends Phaser.Scene {
         const inR = this.targetsIn(t, st.range);
         if (inR.length) {
           t.zapT = 0;
-          this.lightning(t, inR[0], st.dmg * 3.6); // +50%
+          this.lightning(t, inR[0], st.dmg * 5);
         }
       }
     }
@@ -2054,6 +2056,37 @@ export default class GameScene extends Phaser.Scene {
               .setDepth(29),
           });
         }
+        if (s.sideArrows) {
+          // Doble flecha: dos flechas más, a +-10 grados de la central, en vuelo recto (golpean lo que se cruce)
+          const base = Math.atan2(inRange[0].y - t.y, inRange[0].x - t.x);
+          for (const off of [-1, 1]) {
+            const ang = base + (off * 10 * Math.PI) / 180;
+            this.projectiles.push({
+              kind: 'arrow',
+              x: t.x,
+              y: t.y,
+              ang,
+              free: true,
+              freeLeft: s.range * 1.2 + 30,
+              speed: 650,
+              dmg: s.dmg * mult,
+              dtype: s.dark ? 'oscuridad' : 'normal',
+              crit: s.crit,
+              ultra: s.ultra,
+              dark: s.dark,
+              execute: s.execute,
+              slow: s.slow,
+              pierce: s.pierce + 1,
+              hit: new Set(),
+              src: t,
+              spr: this.add
+                .image(t.x, t.y, 'arrow')
+                .setScale(0.6)
+                .setTint(s.dark ? 0x6b5b7b : 0xffffff)
+                .setDepth(29),
+            });
+          }
+        }
         this.towerAnim(t, inRange[0]);
         t.cd = s.interval;
         break;
@@ -2082,8 +2115,7 @@ export default class GameScene extends Phaser.Scene {
           }
         }
         const goldPotion = s.goldCharge && t.throws % 4 === 0; // tras atacar tres veces, la siguiente poción es dorada
-        for (let i = 0; i < s.potions; i++) {
-          const target = inRange[Math.min(i, inRange.length - 1)];
+        const throwPotion = (target) =>
           this.projectiles.push({
             kind: 'potion',
             sx: t.x,
@@ -2093,7 +2125,7 @@ export default class GameScene extends Phaser.Scene {
             x: t.x,
             y: t.y,
             t: 0,
-            dur: 0.6 + i * 0.1,
+            dur: 0.6,
             zoneR: s.zoneR,
             zoneLife: s.zoneLife,
             dps: s.dmg,
@@ -2106,6 +2138,17 @@ export default class GameScene extends Phaser.Scene {
             src: t,
             impactDmg: s.dmg * 3,
           });
+        throwPotion(inRange[0]);
+        if (s.potions > 1) {
+          // Doble frasco: 0,3 s después sale otra poción hacia el último enemigo dentro del rango
+          this.timers.push({
+            t: 0.3,
+            fn: () => {
+              if (!this.towers.includes(t)) return;
+              const list = this.targetsIn(t, s.range);
+              if (list.length) throwPotion(list[list.length - 1]);
+            },
+          });
         }
         this.towerAnim(t, inRange[0]);
         t.cd = s.interval;
@@ -2115,7 +2158,7 @@ export default class GameScene extends Phaser.Scene {
         const inRange = this.targetsIn(t, s.range);
         if (!inRange.length) return;
         t.shots += 1;
-        const nova = s.nova && t.shots % 5 === 0;
+        const nova = s.nova && t.shots % 4 === 0;
         const volc = s.volcano && t.shots % 3 === 0;
         const launch = (target, first) =>
           this.projectiles.push({
@@ -2371,13 +2414,13 @@ export default class GameScene extends Phaser.Scene {
       if (p.tele) {
         // Telequinesis: el siguiente enemigo más cercano, esté donde esté (dentro de un rango razonable)
         // solo enemigos por delante (hasta ~80º de desvío), para que la flecha nunca tenga que dar la vuelta
-        let bd = 270;
+        let bd = 280;
         for (const o of this.enemies) {
           if (o.dead || p.hit.has(o)) continue;
           const d2 = dist2(e.x, e.y, o.x, o.y);
           let da = Math.atan2(o.y - e.y, o.x - e.x) - p.ang;
           da = Math.atan2(Math.sin(da), Math.cos(da));
-          if (Math.abs(da) > 1.92) continue; // hasta 110 grados de desvío
+          if (Math.abs(da) > 2.44) continue; // hasta 140 grados de desvío
           if (d2 < bd) {
             bd = d2;
             next = o;
