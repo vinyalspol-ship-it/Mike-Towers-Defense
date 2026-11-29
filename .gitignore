@@ -10,3 +10,6 @@ Diseños IA/
 tools/pruebas/*.png
 tools/pruebas/*.json
 tools/documentos/out/
+
+# simulaciones de equilibrado en curso (trabajo local, no se publica)
+tools/simulacion/
