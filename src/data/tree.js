@@ -246,57 +246,55 @@ EXCESS.forEach(([id, name, desc, cost, cur], k) => {
 // ---- Estacas: defienden el final del camino. Cada nivel absorbe 4 vidas más de las que se pierden al llegar los zombis.
 // El nivel 2 desbloquea además Refuerzos (Bárbaro gratis al empezar) y el nivel 3, Refuerzos 2 (Elfo gratis al empezar).
 const STAKES = [
-  ['stakes_1', 'Estacas', 'Defienden el final del camino: absorben hasta 4 vidas antes de que los zombis dañen el castillo. Cuesta 60 monedas.', 60],
+  ['stakes_1', 'Estacas', 'Defienden el final del camino: absorben hasta 4 vidas antes de que los zombis dañen el castillo. Se desbloquea con Lanzamiento automático. Cuesta 60 monedas.', 60],
   ['stakes_2', 'Estacas 2', 'Las estacas aguantan +4 vidas (8 en total). Desbloquea Refuerzos. Cuesta 120 monedas.', 120],
   ['stakes_3', 'Estacas 3', 'Las estacas aguantan +4 vidas (12 en total). Desbloquea Refuerzos 2. Cuesta 200 monedas.', 200],
   ['stakes_4', 'Estacas 4', 'Las estacas aguantan +4 vidas (16 en total). Cuesta 400 monedas.', 400],
 ];
 const REINF = [
-  ['reinf_1', 'Refuerzos', 'Empiezas todas las partidas con un Bárbaro gratis. Cuesta 150 monedas.', 150, 'stakes_2'],
-  ['reinf_2', 'Refuerzos 2', 'Empiezas todas las partidas con un Elfo gratis. Cuesta 300 monedas.', 300, 'stakes_3'],
+  ['reinf_1', 'Refuerzos', 'Empiezas todas las partidas con un Bárbaro gratis. Cuesta 1 lingote de oro.', 1, 'stakes_2'],
+  ['reinf_2', 'Refuerzos 2', 'Empiezas todas las partidas con un Elfo gratis. Cuesta 2 lingotes de oro.', 2, 'stakes_3'],
 ];
 {
-  // como los héroes nuevos: se busca un hueco libre del árbol (lo más cerca del centro) donde quepa la cadena de estacas
-  // con sus dos ramas de refuerzos; la primera estaca se une con una línea al nodo más cercano
+  // Estacas se desbloquea con Lanzamiento automático: la cadena se coloca en el hueco libre más cercano a ese nodo, hacia fuera,
+  // donde quepa con sus dos ramas de refuerzos
   const others = Object.values(NODES);
+  const gate = NODES.auto_skills;
+  const out = (Math.atan2(gate.y, gate.x) * 180) / Math.PI;
   const shape = (p0, a) => {
     const chain = STAKES.map((_, k) => at(p0, a, 125 * k));
     return { chain, refs: [at(chain[1], a + 90, 115), at(chain[2], a - 90, 115)] };
   };
+  // se elige el hueco cuya línea de unión con el nodo de desbloqueo pase más lejos de otros nodos (y sea corta)
   let best = null;
-  search: for (let R = 300; R <= 1800; R += 30) {
-    for (let k = 0; k < 72; k++) {
-      const pa = -180 + k * 5; // dirección desde el centro hasta el inicio de la cadena
-      const p0 = at({ x: 0, y: 0 }, pa, R);
-      for (const a of [pa, pa + 180]) {
+  for (let R = 125; R <= 1100; R += 25) {
+    for (let dl = -180; dl < 180; dl += 10) {
+      const p0 = at(gate, out + dl, R);
+      for (const a of [out + dl, out + dl + 180]) {
         const { chain, refs } = shape(p0, a);
         const pts = [...chain, ...refs];
         const ok =
-          pts.every((p) => others.every((o) => Math.hypot(p.x - o.x, p.y - o.y) >= 95)) &&
-          pts.every((p, i) => pts.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.y - q.y) >= 95));
-        if (ok) {
-          best = { chain, refs };
-          break search;
+          pts.every((p) => others.every((o) => Math.hypot(p.x - o.x, p.y - o.y) >= 82)) &&
+          pts.every((p, i) => pts.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.y - q.y) >= 82));
+        if (!ok) continue;
+        let line = 1e9;
+        for (let q = 0.1; q < 1; q += 0.05) {
+          const lx = gate.x + (chain[0].x - gate.x) * q;
+          const ly = gate.y + (chain[0].y - gate.y) * q;
+          for (const o of others) if (o !== gate) line = Math.min(line, Math.hypot(lx - o.x, ly - o.y));
         }
+        const score = Math.min(line, 70) - R * 0.04;
+        if (!best || score > best.score) best = { chain, refs, score };
       }
     }
   }
   const { chain, refs } = best;
-  let near = 'root';
-  let bd = 1e9;
-  for (const [nid, n] of Object.entries(NODES)) {
-    const d = Math.hypot(n.x - chain[0].x, n.y - chain[0].y);
-    if (d < bd) {
-      bd = d;
-      near = nid;
-    }
-  }
   STAKES.forEach(([id, name, desc, cost], k) => {
-    const prev = k ? STAKES[k - 1][0] : 'root';
-    add(id, { name, desc, cost, icon: '🪵', req: [prev], parent: k ? prev : near, color: 0xa1887f }, chain[k]);
+    const prev = k ? STAKES[k - 1][0] : 'auto_skills';
+    add(id, { name, desc, cost, icon: '🪵', req: [prev], parent: prev, color: 0xa1887f }, chain[k]);
   });
   REINF.forEach(([id, name, desc, cost, prev], k) => {
-    add(id, { name, desc, cost, icon: '🎖', req: [prev], parent: prev, color: 0x8d6e63 }, refs[k]);
+    add(id, { name, desc, cost, cur: 'ingots', icon: '🎖', req: [prev], parent: prev, color: 0x8d6e63 }, refs[k]);
   });
 }
 // vidas que absorben las estacas al empezar la partida (4 por nivel)
@@ -344,8 +342,8 @@ export function whyNot(s, id) {
   for (const r of n.req) if (!has(s, r)) return 'Antes necesitas: ' + NODES[r].name;
   if (n.reqAny && !n.reqAny.some((r) => has(s, r))) return 'Antes necesitas una mejora de nivel 4 del Elfo (la que sea)';
   if (n.excl && has(s, n.excl)) return 'Ya elegiste la otra rama extra';
-  const have = n.cur === 'brains' ? s.brains : s.coins;
-  if (have < n.cost) return n.cur === 'brains' ? `Te faltan ${n.cost - have} 🧠` : `Te faltan ${n.cost - have} monedas`;
+  const have = n.cur === 'brains' ? s.brains : n.cur === 'ingots' ? s.ingots || 0 : s.coins;
+  if (have < n.cost) return n.cur === 'brains' ? `Te faltan ${n.cost - have} 🧠` : n.cur === 'ingots' ? `Te faltan ${n.cost - have} 🥇` : `Te faltan ${n.cost - have} monedas`;
   return null;
 }
 
@@ -353,6 +351,7 @@ export function buy(s, id) {
   if (whyNot(s, id)) return false;
   const n = NODES[id];
   if (n.cur === 'brains') s.brains -= n.cost;
+  else if (n.cur === 'ingots') s.ingots -= n.cost;
   else s.coins -= n.cost;
   s.nodes[id] = true;
   return true;

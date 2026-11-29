@@ -373,19 +373,38 @@ export default class GameScene extends Phaser.Scene {
     // castillo (meta) y portal zombi (entrada)
     const last = this.pts[this.pts.length - 1];
     this.add.image(this.WW - 70, last.y - 18, 'castle').setScale(0.55).setDepth(9 + last.y / 1000);
-    // Estacas del árbol: empalizada de palos afilados delante del castillo con el contador de vidas que aún aguantan
+    // Estacas del árbol: empalizada de palos afilados cruzada sobre el camino, algo antes del final, con el contador de vidas que aún aguantan
     if (this.stakes > 0) {
-      const g = this.add.graphics().setDepth(9 + last.y / 1000 + 0.01);
+      // punto del camino a 70 px de la puerta del castillo (siguiendo la línea del camino hacia atrás) y dirección del camino ahí
+      let need = Math.max(0, last.x - (this.WW - 130)) + 70;
+      let cx = last.x;
+      let cy = last.y;
+      let dx = 1;
+      let dy = 0;
+      for (let k = this.pts.length - 1; k > 0 && need > 0; k--) {
+        const a = this.pts[k - 1];
+        const b = this.pts[k];
+        const sl = Math.hypot(b.x - a.x, b.y - a.y);
+        if (!sl) continue;
+        dx = (b.x - a.x) / sl;
+        dy = (b.y - a.y) / sl;
+        const take = Math.min(need, sl);
+        cx = b.x - dx * take;
+        cy = b.y - dy * take;
+        need -= take;
+      }
+      this.stakePos = { x: cx, y: cy };
+      const g = this.add.graphics().setDepth(9 + cy / 1000 + 0.01);
       for (let i = -2; i <= 2; i++) {
-        const sx = this.WW - 138 + (i % 2 ? 6 : 0);
-        const sy = last.y + i * 15;
+        const sx = cx - dy * i * 14 + dx * (i % 2 ? 5 : 0);
+        const sy = cy + dx * i * 14 + dy * (i % 2 ? 5 : 0);
         g.fillStyle(0x5d4037, 1);
         g.fillTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
         g.lineStyle(2, 0x2e1c0f, 1);
         g.strokeTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
       }
       this.stakeGfx = g;
-      this.stakeTxt = this.add.text(this.WW - 138, last.y - 40, `🪵 ${this.stakes}`, { fontFamily: FONT, fontSize: '15px', color: '#ffe0b2', fontStyle: 'bold', stroke: '#2e1c0f', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
+      this.stakeTxt = this.add.text(cx, cy - 36, `🪵 ${this.stakes}`, { fontFamily: FONT, fontSize: '15px', color: '#ffe0b2', fontStyle: 'bold', stroke: '#2e1c0f', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
     }
     const first = this.pts[0];
     this.add.image(34, first.y - 34, 'tower_black').setScale(0.5).setDepth(9);
@@ -743,9 +762,13 @@ export default class GameScene extends Phaser.Scene {
     }
     // si no, se selecciona la defensa más cercana (o se quita la selección)
     let best = null;
-    let bd = 34 / this.zoom;
+    let bd = 1e9;
     for (const t of this.towers) {
-      const d = dist2(t.x, t.y, wpt.x, wpt.y) - (t.type === 'ingeniero' ? 18 / this.zoom : 0); // el Ingeniero se toca más fácil
+      // zona de toque: el círculo de 34 px alrededor de los pies o todo el dibujo del héroe (incluida la cabeza)
+      const dFeet = dist2(t.x, t.y, wpt.x, wpt.y) - (t.type === 'ingeniero' ? 18 / this.zoom : 0); // el Ingeniero se toca más fácil
+      const inBody = t.txt && t.txt.getBounds().contains(wpt.x, wpt.y);
+      if (dFeet >= 34 / this.zoom && !inBody) continue;
+      const d = dist2(t.x, t.y - 14, wpt.x, wpt.y); // entre varios, el que tiene el centro del dibujo más cerca
       if (d < bd) {
         bd = d;
         best = t;
@@ -2633,7 +2656,7 @@ export default class GameScene extends Phaser.Scene {
       const soak = Math.min(this.stakes, dmg);
       this.stakes -= soak;
       dmg -= soak;
-      this.floatText(this.WW - 138, e.y - 30, `-${soak} 🪵`, '#ffcc80');
+      this.floatText(this.stakePos ? this.stakePos.x : this.WW - 138, (this.stakePos ? this.stakePos.y : e.y) - 50, `-${soak} 🪵`, '#ffcc80');
       if (this.stakeTxt) {
         if (this.stakes > 0) this.stakeTxt.setText(`🪵 ${this.stakes}`);
         else {

@@ -11,7 +11,7 @@ Tower defense 2D de zombis para navegador y móvil, hecho con Phaser 4.2 y Vite 
 - **Tras aplicar cualquier cambio en los personajes, actualizar siempre y de forma automática el documento de Drive de las fichas de héroes** (regenerar con `tools/documentos/fichas-habilidades.mjs`, subir la nueva ficha y archivar la anterior), para que los datos del juego y los del documento siempre concuerden. Sin esperar a que se pida.
 
 ## Pendiente
-- Subido el 29/11: regalo único de 2 lingotes (`giftIngots` en el guardado, aviso en el menú), Estacas/Refuerzos, Excedente 4, Alquimista por 500 de oro, Rayo de almas con Tormenta de almas, Midas/Alquimista. Costes que puse yo sin que el usuario los dijera: Refuerzos 150 y Refuerzos 2 300 monedas (preguntar si son correctos).
+- Subido el 29/11: regalo único de 2 lingotes (`giftIngots` en el guardado, aviso en el menú), Estacas/Refuerzos, Excedente 4, Alquimista por 500 de oro, Rayo de almas con Tormenta de almas, Midas/Alquimista. Después: Refuerzos 1 y 2 cuestan 1 y 2 lingotes de oro (el árbol admite ya nodos de lingotes), Estacas se desbloquea con Lanzamiento automático, estacas más separadas del castillo y arreglo del toque en la cabeza de los héroes (zona de toque = dibujo entero).
 - Notas Midas/Alquimista aplicadas y confirmadas por el usuario el 29/11.
 - La Apocalipsis del Nigromante hace un 30% de la vida máxima sin tope (contra el Emperador, 21.000): propuesto ponerle tope; el usuario no ha decidido.
 - Nitidez: el juego se dibuja a 1280x720 y se estira. Arreglo previsto más adelante (dibujar a la resolución de la pantalla). Ya hay textos a resolución x2-3 en `main.js`.

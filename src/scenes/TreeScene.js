@@ -141,10 +141,10 @@ export default class TreeScene extends Phaser.Scene {
         .text(n.x, n.y + radius + 5, n.name, { fontFamily: EMOJI_FONT, fontSize: '12px', color: lblColor, align: 'center', stroke: '#0c0a1c', strokeThickness: 3, wordWrap: { width: 120 } })
         .setOrigin(0.5, 0);
       // coste: icono de moneda + número (los cerebros siguen con su emoji)
-      const costStr = owned ? '✓' : n.cur === 'brains' ? `${n.cost}🧠` : n.cost ? String(n.cost) : 'Gratis';
+      const costStr = owned ? '✓' : n.cur === 'brains' ? `${n.cost}🧠` : n.cur === 'ingots' ? `${n.cost}🥇` : n.cost ? String(n.cost) : 'Gratis';
       const cy = label.y + label.height + 1;
       const costTx = this.add.text(n.x, cy, costStr, { fontFamily: EMOJI_FONT, fontSize: '12px', color: lblColor, stroke: '#0c0a1c', strokeThickness: 3 }).setOrigin(0.5, 0);
-      if (!owned && n.cur !== 'brains' && n.cost) {
+      if (!owned && n.cur === 'coins' && n.cost) {
         costTx.x += 8;
         extra.push(this.add.image(costTx.x - costTx.width / 2 - 8, cy + 7, 'icon_03').setDisplaySize(15, 15));
       }
@@ -286,21 +286,21 @@ export default class TreeScene extends Phaser.Scene {
     const owned = has(this.sv, id);
     const why = owned ? null : whyNot(this.sv, id);
     const inGame = nd.tower && nd.path && nd.tier ? TOWERS[nd.tower].paths[nd.path].tiers[nd.tier - 1].cost : null;
-    this.info.setText(`${nd.name}: ${nd.desc}${inGame !== null ? `\nCoste en partida: ${inGame} suministros` : ''}${owned ? '\n✅ Ya comprado' : why && !why.includes('🧠') ? '\n⚠ ' + why : ''}`);
+    this.info.setText(`${nd.name}: ${nd.desc}${inGame !== null ? `\nCoste en partida: ${inGame} suministros` : ''}${owned ? '\n✅ Ya comprado' : why && !why.includes('🧠') && !why.includes('🥇') ? '\n⚠ ' + why : ''}`);
     (this.infoObjs || []).forEach((o) => o.destroy());
     hideTip();
     const gl = glossaryFor(nd.name + ' ' + nd.desc);
     this.infoObjs = gl.length ? infoIcon(this, 940, PANEL_TOP + 28, gl, 12) : []; // "i": aclaración de términos del texto
     this.buyBtn.setVisible(!owned);
     if (!owned) {
-      const cost = nd.cur === 'brains' ? `${nd.cost} 🧠` : nd.cost ? `${nd.cost} 🪙` : 'Gratis';
+      const cost = nd.cur === 'brains' ? `${nd.cost} 🧠` : nd.cur === 'ingots' ? `${nd.cost} 🥇` : nd.cost ? `${nd.cost} 🪙` : 'Gratis';
       this.buyBtn.setText(`Comprar · ${cost}  [Espacio]`);
       this.buyBtn.setEnabled(!why);
     }
   }
 
   // Compra de golpe todas las mejoras posibles con las monedas disponibles (primero las más baratas).
-  // Solo gasta monedas: los nodos que cuestan cerebros se compran a mano.
+  // Solo gasta monedas: los nodos que cuestan cerebros o lingotes se compran a mano.
   buyAll() {
     const sv = this.sv;
     const bought = [];
@@ -308,7 +308,7 @@ export default class TreeScene extends Phaser.Scene {
     for (;;) {
       let best = null;
       for (const [id, n] of Object.entries(NODES)) {
-        if (n.cur === 'brains' || has(sv, id) || whyNot(sv, id)) continue;
+        if (n.cur !== 'coins' || has(sv, id) || whyNot(sv, id)) continue;
         if (!best || n.cost < NODES[best].cost) best = id;
       }
       if (!best) break;
