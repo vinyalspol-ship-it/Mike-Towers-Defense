@@ -53,7 +53,7 @@ export const GLOSSARY = [
     title: 'Zombi dorado',
     page: true,
     re: /dorad/i,
-    text: 'Los zombis dorados dejan caer +30% de suministros. El efecto no se acumula.',
+    text: 'Los zombis dorados dejan caer +50% de suministros. El efecto no se acumula.',
   },
   {
     key: 'control',

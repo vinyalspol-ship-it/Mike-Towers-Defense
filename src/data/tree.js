@@ -22,13 +22,13 @@ function add(id, node, pos) {
 // ---- Nodo central
 add('root', { name: 'Cuartel de Evelmore', desc: 'Primera mejora: desbloquea todas las ramas del árbol.', cost: 5, icon: '⭐', kind: 'root', color: 0xffd23f }, { x: 0, y: 0 });
 
-// ---- Economía (hacia la izquierda): Víveres -> Víveres 2 -> Mercader. Gemas cuelga de Mercader.
+// ---- Economía (hacia la izquierda): Víveres -> Víveres 2 -> Mercader. De Víveres 2 salen también Gemas y Excedente.
 // Monedas por zombi abatido, que se dan al final de cada partida (ya no hay mejoras de botín)
 export const COINS_PER_KILL = 0.6;
 const RICH = [
   ['rich_1', 'Víveres', '+40 suministros al empezar cada nivel. Cuesta 60 monedas.', 60],
   ['rich_2', 'Víveres 2', 'Empiezas cada nivel con +60 suministros (en total; sustituye a Víveres). Cuesta 80 monedas.', 80],
-  ['rich_3', 'Mercader', 'Vender un héroe devuelve el 85%. Desbloquea el Rey Midas y las gemas.', 100],
+  ['rich_3', 'Mercader', 'Vender un héroe devuelve el 85%. Desbloquea el Rey Midas.', 100],
 ];
 RICH.forEach(([id, name, desc, cost, cur], i) => {
   const base = at({ x: 0, y: 0 }, 180, 150 + i * 115);
@@ -36,16 +36,16 @@ RICH.forEach(([id, name, desc, cost, cur], i) => {
 });
 
 const GEMS = [
-  ['br_gems', '💎 Gemas', 'Rama extra: algunos zombis cuentan como varios al repartir las monedas del final de la partida. Cuesta 1 cerebro. Cuelga de Mercader.', 1, 'brains'],
-  ['gem_ruby', 'Rubí', 'Rubí: el 10% de los zombis cuentan como 2 al repartir las monedas finales.', 40],
-  ['gem_emerald', 'Esmeralda', 'Esmeralda: el 5% de los zombis cuentan como 3.', 80],
-  ['gem_diamond', 'Diamante', 'Diamante: el 2% de los zombis cuentan como 6.', 150],
-  ['gem_double', 'Fortuna doble', 'Duplica la tasa de todas las gemas.', 250],
+  ['br_gems', '💎 Gemas', 'Rama extra: algunos zombis cuentan como varios al repartir las monedas del final de la partida. Cuesta 40 monedas.', 40],
+  ['gem_ruby', 'Rubí', 'Rubí: el 10% de los zombis cuentan como 2 al repartir las monedas finales.', 80],
+  ['gem_emerald', 'Esmeralda', 'Esmeralda: el 5% de los zombis cuentan como 3.', 160],
+  ['gem_diamond', 'Diamante', 'Diamante: el 2% de los zombis cuentan como 6.', 320],
+  ['gem_double', 'Fortuna doble', 'Duplica la tasa de todas las gemas.', 640],
 ];
-const gemStart = NODES.rich_3;
+const gemStart = NODES.rich_2;
 GEMS.forEach(([id, name, desc, cost, cur], i) => {
-  const base = at(gemStart, 258, 125 * (i + 1));
-  add(id, { name, desc, cost, cur: cur || 'coins', icon: '💎', req: [i ? GEMS[i - 1][0] : 'rich_3'], parent: i ? GEMS[i - 1][0] : 'rich_3', color: 0x5dade2 }, zig(base, 258, i));
+  const base = at(gemStart, 235, 125 * (i + 1));
+  add(id, { name, desc, cost, cur: cur || 'coins', icon: '💎', req: [i ? GEMS[i - 1][0] : 'rich_2'], parent: i ? GEMS[i - 1][0] : 'rich_2', color: 0x5dade2 }, zig(base, 235, i));
 });
 
 // ---- Murallas: +5 vidas del castillo cada una (se empieza con 10)
@@ -64,8 +64,8 @@ export const START_LIVES = 10;
 
 // ---- Personajes y sus 3 caminos
 const CHAR_ANGLE = { barbaro: -90, elfo: -30, alquimista: 30, mago: 90 };
-// Bárbaro y Elfo gratis; el resto cuestan cerebros (1 cerebro por nivel superado por primera vez)
-const CHAR_COST = { barbaro: 0, elfo: 0, alquimista: 1, mago: 1, lancero: 1, monje: 1, ingeniero: 1, asedio: 1, midas: 2, nigromante: 2, druida: 2 };
+// Bárbaro y Elfo gratis; el Alquimista cuesta 500 monedas; el resto cuestan cerebros (1 cerebro por nivel superado por primera vez)
+const CHAR_COST = { barbaro: 0, elfo: 0, alquimista: 500, mago: 1, lancero: 1, monje: 1, ingeniero: 1, asedio: 1, midas: 2, nigromante: 2, druida: 2 };
 // Nodo que hay que tener antes de poder desbloquear la defensa (las que no aparecen cuelgan del nodo central)
 const GATE = { lancero: ['elf_A4', 'elf_B4', 'elf_C4'], ingeniero: 'bar_C4', asedio: 'bar_A4', nigromante: 'mag_C4', druida: 'mag_A4', monje: 'alq_C4', midas: 'rich_3' };
 const BEND = 9; // grados que se curva cada nivel hacia dentro (evita que se solapen los últimos nodos)
@@ -145,7 +145,7 @@ for (const id of TOWER_ORDER) {
     name: t.name,
     desc: TREE_BLURB[id] || t.desc,
     cost: CHAR_COST[id],
-    cur: CHAR_COST[id] ? 'brains' : 'coins',
+    cur: CHAR_COST[id] && id !== 'alquimista' ? 'brains' : 'coins',
     icon: t.emoji,
     kind: 'char',
     req: GATE[id] && !Array.isArray(GATE[id]) ? ['root', GATE[id]] : ['root'],
@@ -211,7 +211,7 @@ function bestChainAngle(n, r0, step) {
   return best ? best.a : 0;
 }
 const CHAIN = [
-  ['auto_skills', 'Lanzamiento automático', 'Cuesta 100 monedas. Aparece un botón AUTO en la partida: las habilidades activas se lanzan solas en cuanto están listas y hay zombis en el mapa.', 100, '⚡', 0xaf7ac5, 'coins'],
+  ['auto_skills', 'Lanzamiento automático', 'Cuesta 50 monedas. Aparece un botón AUTO en la partida: las habilidades activas se lanzan solas en cuanto están listas y hay zombis en el mapa.', 50, '⚡', 0xaf7ac5, 'coins'],
   // espacio 4: 1 cerebro · espacio 5: 1000 de oro · espacio 6: 2 cerebros
   ...[[400, 'coins'], [1000, 'coins'], [2, 'brains']].map(([cost, cur], i) => [
     'slot_' + (i + 4),
@@ -223,6 +223,8 @@ const CHAIN = [
     cur,
   ]),
 ];
+// la Ruleta de la fortuna va entre Equipo: espacio 4 y Equipo: espacio 5
+CHAIN.splice(2, 0, ['wheel', 'Ruleta de la fortuna', 'Aparece la ruleta en la pantalla principal: gasta lingotes de oro para ganar cerebros, oro, lingotes o tiquets (héroes gratis o +100 suministros en la próxima partida). Cuesta 800 monedas.', 800, '🎡', 0xffca28, 'coins']);
 const CHAIN_ANGLE = bestChainAngle(CHAIN.length, 140, 150);
 CHAIN.forEach(([id, name, desc, cost, icon, color, cur], k) => {
   const prev = k ? CHAIN[k - 1][0] : 'root';
@@ -232,14 +234,74 @@ CHAIN.forEach(([id, name, desc, cost, icon, color, cur], k) => {
 // ---- Excedente: suministros extra al pasar a la siguiente oleada (los niveles se suman: 15 + 20 + 25 = 60)
 const EXCESS = [
   ['excess_1', 'Excedente', '+15 suministros al pasar a la siguiente oleada. Cuesta 250 monedas.', 250, 'coins', 15],
-  ['excess_2', 'Excedente 2', '+20 suministros más al pasar a la siguiente oleada (se suma a Excedente: +35 en total). Cuesta 1 cerebro.', 1, 'brains', 20],
-  ['excess_3', 'Excedente 3', '+25 suministros más al pasar a la siguiente oleada (+60 en total). Cuesta 600 monedas.', 600, 'coins', 25],
+  ['excess_2', 'Excedente 2', '+20 suministros más al pasar a la siguiente oleada (se suma a Excedente: +35 en total). Cuesta 650 monedas.', 650, 'coins', 20],
+  ['excess_3', 'Excedente 3', '+25 suministros más al pasar a la siguiente oleada (+60 en total). Cuesta 1 cerebro.', 1, 'brains', 25],
+  ['excess_4', 'Excedente 4', '+20 suministros más al pasar a la siguiente oleada (+80 en total). Cuesta 1000 monedas.', 1000, 'coins', 20],
 ];
-const EXCESS_ANGLE = bestChainAngle(EXCESS.length, 140, 140);
+const EXCESS_ANGLE = 118; // sale de Víveres 2
 EXCESS.forEach(([id, name, desc, cost, cur], k) => {
-  const prev = k ? EXCESS[k - 1][0] : 'root';
-  add(id, { name, desc, cost, cur, icon: '📦', req: [prev], parent: prev, color: 0xf0b27a }, at({ x: 0, y: 0 }, EXCESS_ANGLE, 140 + 140 * k));
+  const prev = k ? EXCESS[k - 1][0] : 'rich_2';
+  add(id, { name, desc, cost, cur, icon: '📦', req: [prev], parent: prev, color: 0xf0b27a }, zig(at(NODES.rich_2, EXCESS_ANGLE, 125 * (k + 1)), EXCESS_ANGLE, k));
 });
+// ---- Estacas: defienden el final del camino. Cada nivel absorbe 4 vidas más de las que se pierden al llegar los zombis.
+// El nivel 2 desbloquea además Refuerzos (Bárbaro gratis al empezar) y el nivel 3, Refuerzos 2 (Elfo gratis al empezar).
+const STAKES = [
+  ['stakes_1', 'Estacas', 'Defienden el final del camino: absorben hasta 4 vidas antes de que los zombis dañen el castillo. Cuesta 60 monedas.', 60],
+  ['stakes_2', 'Estacas 2', 'Las estacas aguantan +4 vidas (8 en total). Desbloquea Refuerzos. Cuesta 120 monedas.', 120],
+  ['stakes_3', 'Estacas 3', 'Las estacas aguantan +4 vidas (12 en total). Desbloquea Refuerzos 2. Cuesta 200 monedas.', 200],
+  ['stakes_4', 'Estacas 4', 'Las estacas aguantan +4 vidas (16 en total). Cuesta 400 monedas.', 400],
+];
+const REINF = [
+  ['reinf_1', 'Refuerzos', 'Empiezas todas las partidas con un Bárbaro gratis. Cuesta 150 monedas.', 150, 'stakes_2'],
+  ['reinf_2', 'Refuerzos 2', 'Empiezas todas las partidas con un Elfo gratis. Cuesta 300 monedas.', 300, 'stakes_3'],
+];
+{
+  // como los héroes nuevos: se busca un hueco libre del árbol (lo más cerca del centro) donde quepa la cadena de estacas
+  // con sus dos ramas de refuerzos; la primera estaca se une con una línea al nodo más cercano
+  const others = Object.values(NODES);
+  const shape = (p0, a) => {
+    const chain = STAKES.map((_, k) => at(p0, a, 125 * k));
+    return { chain, refs: [at(chain[1], a + 90, 115), at(chain[2], a - 90, 115)] };
+  };
+  let best = null;
+  search: for (let R = 300; R <= 1800; R += 30) {
+    for (let k = 0; k < 72; k++) {
+      const pa = -180 + k * 5; // dirección desde el centro hasta el inicio de la cadena
+      const p0 = at({ x: 0, y: 0 }, pa, R);
+      for (const a of [pa, pa + 180]) {
+        const { chain, refs } = shape(p0, a);
+        const pts = [...chain, ...refs];
+        const ok =
+          pts.every((p) => others.every((o) => Math.hypot(p.x - o.x, p.y - o.y) >= 95)) &&
+          pts.every((p, i) => pts.every((q, j) => i >= j || Math.hypot(p.x - q.x, p.y - q.y) >= 95));
+        if (ok) {
+          best = { chain, refs };
+          break search;
+        }
+      }
+    }
+  }
+  const { chain, refs } = best;
+  let near = 'root';
+  let bd = 1e9;
+  for (const [nid, n] of Object.entries(NODES)) {
+    const d = Math.hypot(n.x - chain[0].x, n.y - chain[0].y);
+    if (d < bd) {
+      bd = d;
+      near = nid;
+    }
+  }
+  STAKES.forEach(([id, name, desc, cost], k) => {
+    const prev = k ? STAKES[k - 1][0] : 'root';
+    add(id, { name, desc, cost, icon: '🪵', req: [prev], parent: k ? prev : near, color: 0xa1887f }, chain[k]);
+  });
+  REINF.forEach(([id, name, desc, cost, prev], k) => {
+    add(id, { name, desc, cost, icon: '🎖', req: [prev], parent: prev, color: 0x8d6e63 }, refs[k]);
+  });
+}
+// vidas que absorben las estacas al empezar la partida (4 por nivel)
+export const stakeLives = (s) => STAKES.reduce((n, [id]) => n + (s.nodes[id] ? 4 : 0), 0);
+
 // suministros extra por oleada según el nivel de Excedente comprado
 export const excessBonus = (s) => EXCESS.reduce((v, [id, , , , , bonus]) => v + (s.nodes[id] ? bonus : 0), 0);
 

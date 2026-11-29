@@ -2,12 +2,14 @@
 import Phaser from 'phaser';
 import { W, H, FONT, EMOJI_FONT, COL } from '../config.js';
 import { LEVELS } from '../data/levels.js';
-import { load, save, reset, GIFT_COINS } from '../storage.js';
+import { load, save, reset, GIFT_COINS, GIFT_INGOTS } from '../storage.js';
 import { makeButton, title, woodPanel } from '../ui.js';
 import { musicOn, toggleMusic, bindMusicKey } from '../music.js';
 import { addFullscreenButton } from '../fullscreen.js';
 import { TOWER_ART } from '../towerArt.js';
 import { STAGES, PER_STAGE, stageOf, teamFor } from '../levelInfo.js';
+import { has } from '../data/tree.js';
+import { ensureIcons, openWheel, openTickets, giftInfo, claimGift, fmtLeft } from '../fortune.js';
 import { DTYPES, predomOf } from '../data/damage.js';
 
 export default class MenuScene extends Phaser.Scene {
@@ -21,7 +23,10 @@ export default class MenuScene extends Phaser.Scene {
 
   // Aviso único para quien tenía una partida de una versión anterior: se ha reiniciado y recibe un regalo
   showGift(sv) {
+    const ingotGift = !sv.giftMsg && sv.ingotGiftMsg; // solo el regalo de lingotes (sin reinicio de partida)
+    const both = sv.giftMsg && sv.ingotGiftMsg;
     sv.giftMsg = false;
+    sv.ingotGiftMsg = false;
     save();
     const objs = [];
     const add = (o) => (objs.push(o), o);
@@ -30,7 +35,9 @@ export default class MenuScene extends Phaser.Scene {
     add(title(this, W / 2, 215, '🎁 ¡Juego actualizado!', 34).setDepth(202));
     add(
       this.add
-        .text(W / 2, 320, `Hemos cambiado muchas cosas y tu partida anterior se ha reiniciado.\nComo disculpa, ¡te regalamos ${GIFT_COINS} monedas!`, {
+        .text(W / 2, 320, ingotGift
+          ? `Hemos añadido novedades: Estacas, Refuerzos, Excedente 4 y más.\n¡Te regalamos ${GIFT_INGOTS} lingotes de oro!`
+          : `Hemos cambiado muchas cosas y tu partida anterior se ha reiniciado.\nComo disculpa, ¡te regalamos ${GIFT_COINS} monedas${both ? ` y ${GIFT_INGOTS} lingotes de oro` : ''}!`, {
           fontFamily: EMOJI_FONT,
           fontSize: '22px',
           color: '#fff4d6',
@@ -291,10 +298,39 @@ export default class MenuScene extends Phaser.Scene {
     paintMusic(musicOn());
     bindMusicKey(this, paintMusic);
     addFullscreenButton(this, W - 62 - 58, 8, 52, 38, 20); // pantalla completa (junto al botón de música)
-    if (sv.giftMsg) this.showGift(sv);
+    if (sv.giftMsg || sv.ingotGiftMsg) this.showGift(sv);
 
     makeButton(this, 750, 506, 230, 70, '⚔ Equipo', () => this.scene.start('Team'), { fill: 0x2f6f4a, fontSize: 26, depth: 20 });
-    makeButton(this, 996, 506, 244, 70, 'Códice', () => this.scene.start('Codex'), { fill: 0x7b3f8f, fontSize: 26, depth: 20, leftIcon: 'ic_book' });
+    ensureIcons(this);
+    const wheelOn = has(sv, 'wheel');
+    const refresh = () => this.scene.restart({ page: this.page });
+    makeButton(this, 996, 506, wheelOn ? 166 : 244, 70, 'Códice', () => this.scene.start('Codex'), { fill: 0x7b3f8f, fontSize: 26, depth: 20, leftIcon: 'ic_book' });
+    if (wheelOn) {
+      // Ruleta de la fortuna (botón cuadrado junto al Códice)
+      const wb = makeButton(this, 1170, 506, 70, 70, '', () => openWheel(this, sv, refresh), { fill: 0x8a6d1a, depth: 20 });
+      const wi = this.add.image(1205, 541, 'ic_wheel').setDepth(22);
+      wi.setScale(54 / wi.width);
+      wb.bg.on('pointerover', () => this.tweens.add({ targets: wi, angle: wi.angle + 90, duration: 400 }));
+    }
+    // tiquets: inventario (solo si ya hay ruleta o algún tiquet)
+    const tk = sv.tickets || {};
+    const nTk = Object.values(tk).reduce((a, n) => a + n, 0);
+    const nAct = Object.values(sv.activeTickets || {}).filter(Boolean).length;
+    if (wheelOn || nTk || nAct) {
+      makeButton(this, 1130, 163, 60, 44, '', () => openTickets(this, sv, refresh), { fill: 0x5b4636, depth: 20 });
+      const ti = this.add.image(1160, 185, 'ic_ticket').setDepth(22);
+      ti.setScale(44 / ti.width);
+      if (nTk) {
+        this.add.circle(1186, 166, 11, 0xd32f2f).setStrokeStyle(2, 0xffffff).setDepth(23);
+        this.add.text(1186, 166, String(nTk), { fontFamily: FONT, fontSize: '13px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(24);
+      }
+    }
+    // regalo: +1 lingote de oro cada 4 horas (se acumulan hasta 3)
+    const gi = giftInfo(sv);
+    const gb = makeButton(this, 972, 163, 150, 44, gi.ready ? `🎁 Regalo +${gi.ready} 🥇` : `🎁 ${fmtLeft(gi.next)}`, () => {
+      if (claimGift(sv)) refresh();
+    }, { fontSize: gi.ready ? 16 : 15, fill: gi.ready ? 0x2d6a4f : 0x5b4636, depth: 20 });
+    if (gi.ready) this.tweens.add({ targets: gb.bg, alpha: 0.75, duration: 600, yoyo: true, repeat: -1 });
 
     makeButton(this, 30, 506, 340, 70, '🌳 Árbol de mejoras', () => this.scene.start('Tree'), {
       fill: 0x6c3483,

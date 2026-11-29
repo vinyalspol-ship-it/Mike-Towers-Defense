@@ -5,7 +5,7 @@ import { ENEMIES, enemyInfo } from '../data/enemies.js';
 import { LEVELS, waveGroups, rampOf, isMassive } from '../data/levels.js';
 import { DTYPES, HERO_DTYPE, NO_AIR, predomOf } from '../data/damage.js';
 import { load, save } from '../storage.js';
-import { excessBonus, has, gemRates, COINS_PER_KILL, pathTierUnlocked, towerUnlocked, START_LIVES, wallLives, maxSlots } from '../data/tree.js';
+import { excessBonus, has, gemRates, COINS_PER_KILL, pathTierUnlocked, towerUnlocked, START_LIVES, wallLives, maxSlots, stakeLives } from '../data/tree.js';
 import { makeButton, woodPanel, iconButton, infoIcon, hideTip, title } from '../ui.js';
 import { glossaryFor } from '../data/glossary.js';
 import { iconKeyFor } from '../upgradeIcons.js';
@@ -52,6 +52,8 @@ export default class GameScene extends Phaser.Scene {
     this.worldBottom = MAP_Y + this.WH;
     this.setupCameras();
     this.team = this.computeTeam(); // defensas elegidas en el menú de equipo (filtradas por lo que permite el nivel)
+
+    this.stakes = stakeLives(this.sv); // Estacas del árbol: vidas que absorben antes de que los zombis dañen el castillo
 
     this.blocked = new Set(); // casillas con decoración (no se puede construir)
     this.buildPath();
@@ -102,9 +104,36 @@ export default class GameScene extends Phaser.Scene {
     this._hadQueue = false;
     this.placing = null;
     this._slotDown = false;
+    this.freeHeroes = {}; // cartas de héroe gratis (Bendición celestial y tiquets)
+    // tiquets activados en la pantalla principal: un héroe gratis de cada tipo y/o +100 suministros
+    const act = this.sv.activeTickets || {};
+    if (!this.tut && Object.values(act).some(Boolean)) {
+      const used = [];
+      for (const h of ['barbaro', 'elfo', 'mago']) {
+        if (act[h] && towerUnlocked(this.sv, h)) {
+          this.freeHeroes[h] = 1;
+          used.push(TOWERS[h].name + ' gratis');
+        }
+      }
+      if (act.supplies) {
+        this.supplies += 100;
+        used.push('+100 suministros');
+      }
+      this.sv.activeTickets = {};
+      save();
+      this.ticketMsg = used.join(' · ');
+    }
+
+    // Refuerzos del árbol: un Bárbaro (Refuerzos) y un Elfo (Refuerzos 2) gratis al empezar cada partida
+    if (!this.tut) {
+      if (has(this.sv, 'reinf_1')) this.freeHeroes.barbaro = (this.freeHeroes.barbaro || 0) + 1;
+      if (has(this.sv, 'reinf_2')) this.freeHeroes.elfo = (this.freeHeroes.elfo || 0) + 1;
+    }
 
     this.buildHud();
     this.buildSlots();
+    if (Object.keys(this.freeHeroes).length) this.buildFreeCards(); // héroes gratis de los tiquets
+    if (this.ticketMsg) this.time.delayedCall(700, () => this.notice('🎟 Tiquets usados: ' + this.ticketMsg, '#ffe082', 3.5));
     this.buildTutorialBanner();
 
     this.input.on('pointerdown', (p, over) => this.onMapTap(p, over));
@@ -183,12 +212,9 @@ export default class GameScene extends Phaser.Scene {
     const lv = this.level;
     if (lv.tutorial) return lv.towers.slice();
     const max = maxSlots(this.sv);
-    const ok = (id) => lv.towers.includes(id) && towerUnlocked(this.sv, id);
-    const saved = (this.sv.team || []).filter((id) => towerUnlocked(this.sv, id)).slice(0, max);
-    let team = saved.filter(ok);
-    // si el nivel no permite alguna de tus defensas, ese hueco se rellena con otras que sí estén disponibles
-    for (const id of lv.towers) if (team.length < saved.length && ok(id) && !team.includes(id)) team.push(id);
-    if (!team.length) team = lv.towers.filter(ok).slice(0, max);
+    // el equipo elegido en «Equipo» se lleva tal cual a todos los niveles
+    let team = (this.sv.team || []).filter((id) => towerUnlocked(this.sv, id)).slice(0, max);
+    if (!team.length) team = Object.keys(TOWERS).filter((id) => towerUnlocked(this.sv, id)).slice(0, max);
     if (!team.length) team = lv.towers.slice(0, max);
     return team;
   }
@@ -347,6 +373,20 @@ export default class GameScene extends Phaser.Scene {
     // castillo (meta) y portal zombi (entrada)
     const last = this.pts[this.pts.length - 1];
     this.add.image(this.WW - 70, last.y - 18, 'castle').setScale(0.55).setDepth(9 + last.y / 1000);
+    // Estacas del árbol: empalizada de palos afilados delante del castillo con el contador de vidas que aún aguantan
+    if (this.stakes > 0) {
+      const g = this.add.graphics().setDepth(9 + last.y / 1000 + 0.01);
+      for (let i = -2; i <= 2; i++) {
+        const sx = this.WW - 138 + (i % 2 ? 6 : 0);
+        const sy = last.y + i * 15;
+        g.fillStyle(0x5d4037, 1);
+        g.fillTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
+        g.lineStyle(2, 0x2e1c0f, 1);
+        g.strokeTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
+      }
+      this.stakeGfx = g;
+      this.stakeTxt = this.add.text(this.WW - 138, last.y - 40, `🪵 ${this.stakes}`, { fontFamily: FONT, fontSize: '15px', color: '#ffe0b2', fontStyle: 'bold', stroke: '#2e1c0f', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
+    }
     const first = this.pts[0];
     this.add.image(34, first.y - 34, 'tower_black').setScale(0.5).setDepth(9);
     this.add
@@ -680,11 +720,24 @@ export default class GameScene extends Phaser.Scene {
     }
     if (p.y < MAP_Y || p.y >= PANEL_Y) {
       this.cancelPlacing();
+      if (this.selection) {
+        this.selection = null;
+        this.pendingUpg = null;
+        this.sellArm = null;
+        this.panelDirty = true;
+      }
       return;
     }
     // modo "clic para colocar" (se armó con el teclado o con un clic en la casilla)
     const wpt = this.wp(p);
     if (this.placing && !this.placing.drag) {
+      const near = this.towers.find((t) => dist2(t.x, t.y, wpt.x, wpt.y) < 34 / this.zoom);
+      if (near) {
+        this.cancelPlacing();
+        this.selection = { kind: 'tower', tower: near };
+        this.panelDirty = true;
+        return;
+      }
       this.dropPlacing(wpt.x, wpt.y);
       return;
     }
@@ -800,6 +853,51 @@ export default class GameScene extends Phaser.Scene {
     this.panelDirty = true;
   }
 
+  // Cartas de héroe gratis (Bendición celestial): abajo a la izquierda, encima del panel. Un número indica cuántos quedan.
+  buildFreeCards() {
+    (this.freeCardObjs || []).forEach((o) => o.destroy());
+    this.freeCardObjs = [];
+    const types = Object.keys(this.freeHeroes || {}).filter((k) => this.freeHeroes[k] > 0);
+    types.forEach((type, i) => {
+      const x = 10 + i * 88;
+      const y = PANEL_Y - 104;
+      const bg = this.add.rectangle(x, y, 82, 96, 0x3e5f2b, 0.95).setOrigin(0, 0).setStrokeStyle(3, 0xffd54f).setDepth(44).setInteractive({ useHandCursor: true });
+      const art = TOWER_ART[type];
+      const ic = this.add.image(x + 41, y + 38, art.avatar).setDepth(45).setTint(art.tint ?? 0xffffff);
+      ic.setScale(48 / ic.width);
+      const nm = this.add.text(x + 41, y + 80, 'GRATIS', { fontFamily: FONT, fontSize: '13px', color: '#ffd54f', fontStyle: 'bold', stroke: '#1b1209', strokeThickness: 3 }).setOrigin(0.5).setDepth(45);
+      const badge = this.add.circle(x + 74, y + 8, 13, 0xd32f2f).setStrokeStyle(2, 0xffffff).setDepth(46);
+      const num = this.add.text(x + 74, y + 8, String(this.freeHeroes[type]), { fontFamily: FONT, fontSize: '14px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(47);
+      bg.on('pointerdown', (p) => {
+        this._slotDown = true;
+        this.beginFreePlacing(type, p);
+      });
+      this.freeCardObjs.push(bg, ic, nm, badge, num);
+    });
+  }
+
+  beginFreePlacing(type, pointer) {
+    if (this.ended || this.paused || !(this.freeHeroes[type] > 0)) return;
+    this.cancelPlacing();
+    const art = TOWER_ART[type];
+    const gp = this.wp(pointer);
+    const ghost = this.add.sprite(gp.x, gp.y, art.idle).setOrigin(0.5, 0.62).setScale(art.scale).setAlpha(0.75).setDepth(39).setTint(art.tint ?? 0xffffff);
+    ghost.play(art.idle);
+    this.placing = { type, slot: -1, free: true, drag: true, moved: false, sx: pointer.x, sy: pointer.y, ghost };
+    this.selection = null;
+    this.panelDirty = true;
+  }
+
+  // +1 héroe gratis al azar entre los del equipo de este nivel
+  grantFreeHero(from) {
+    const pool = this.team.filter((id) => towerUnlocked(this.sv, id));
+    if (!pool.length) return;
+    const type = pool[Math.floor(Math.random() * pool.length)];
+    this.freeHeroes[type] = (this.freeHeroes[type] || 0) + 1;
+    this.buildFreeCards();
+    this.floatText(from.x, from.y - 60, `🎁 ${TOWERS[type].name} gratis`, '#ffd54f');
+  }
+
   cancelPlacing() {
     if (!this.placing) return;
     this.placing.ghost.destroy();
@@ -817,11 +915,11 @@ export default class GameScene extends Phaser.Scene {
       this.finishMove(x, y);
       return;
     }
-    if (this.placeAt(pl.type, x, y)) this.cancelPlacing();
-    else if (!this.canPlaceAt(x, y)) {
-      this.floatText(x, y - 30, 'Aquí no cabe: lejos del camino y de otros héroes', '#ff9e80');
-      if (pl.drag) this.cancelPlacing();
-    } else this.cancelPlacing();
+    if (this.placeAt(pl.type, x, y, !!pl.free)) this.cancelPlacing();
+    else {
+      if (!this.canPlaceAt(x, y)) this.floatText(x, y - 30, 'Aquí no cabe: lejos del camino y de otros héroes', '#ff9e80');
+      this.cancelPlacing(); // nunca se queda «preparado» tras un intento fallido
+    }
   }
 
   onPointerMoveGlobal(p) {
@@ -873,12 +971,16 @@ export default class GameScene extends Phaser.Scene {
     return this.placeAt(type, c * TILE + TILE / 2, MAP_Y + r * TILE + TILE / 2);
   }
 
-  placeAt(type, x, y) {
+  placeAt(type, x, y, free = false) {
     const def = TOWERS[type];
     if (!towerUnlocked(this.sv, type)) return false;
-    if (this.supplies < def.cost) return false;
+    if (!free && this.supplies < def.cost) return false;
     if (!this.canPlaceAt(x, y)) return false;
-    this.supplies -= def.cost;
+    if (free) {
+      // héroe gratis: no gasta suministros y al venderlo solo devuelve lo de las mejoras
+      this.freeHeroes[type] = Math.max(0, (this.freeHeroes[type] || 0) - 1);
+      this.buildFreeCards();
+    } else this.supplies -= def.cost;
     const c = Math.floor(x / TILE);
     const r = Math.floor((y - MAP_Y) / TILE);
     const art = TOWER_ART[type];
@@ -907,7 +1009,7 @@ export default class GameScene extends Phaser.Scene {
       prio: 'first', // prioridad de ataque: first | last | hp | armor
       dmgLog: [],
       dmgLogT: -1,
-      invested: def.cost,
+      invested: free ? 0 : def.cost,
       upgSpent: 0, // suministros gastados solo en mejoras (Inversión armamentística del Rey Midas)
       vault: 0, // inventario del Rey Midas (Recaudador)
       txt: sprite,
@@ -919,7 +1021,7 @@ export default class GameScene extends Phaser.Scene {
         .setDepth(20),
     };
     this.towers.push(t);
-    this.selection = { kind: 'tower', tower: t };
+    this.selection = null; // las casillas de compra siguen visibles (para ver sus mejoras, toca al héroe)
     this.onTowersChanged();
     if (this.tut) this.updateTutorial();
     return true;
@@ -1132,7 +1234,7 @@ export default class GameScene extends Phaser.Scene {
         o.knock = B >= 3;
         o.multi = C >= 3;
         o.boss5 = C >= 4;
-        o.blood = A >= 4;
+        o.slash = A >= 4; // Tajo fulminante
         break;
       case 'elfo':
         o.dmg = 9;
@@ -1142,26 +1244,28 @@ export default class GameScene extends Phaser.Scene {
         o.crit = B >= 3 ? 0.3 : 0; // Ojo de halcón: +30% de probabilidad de crítico (x2)
         o.density = A >= 2;
         o.dark = A >= 3;
+        // ultracrítico (x10): Magia oscura +10%; durante la Lluvia de flechas, +40%
+        o.ultra = (A >= 3 ? 0.1 : 0) + (this.buffs.rain > 0 ? 0.4 : 0);
         o.execute = A >= 4;
         o.slow = C >= 2; // Flechas gélidas
         // penetración: Flechas afiladas (C1) +1, Magia oscura (A3) +1, Punta de acero (C4) +3
-        o.pierce = (C >= 1 ? 1 : 0) + (A >= 3 ? 1 : 0) + (C >= 4 ? 3 : 0);
+        o.pierce = (C >= 1 ? 2 : 0) + (A >= 3 ? 1 : 0) + (C >= 4 ? 5 : 0); // Flechas afiladas +2, Magia oscura +1, Punta de acero +5
         o.tele = C >= 3; // Telequinesis: la flecha se curva hacia el siguiente enemigo
-        if (this.buffs.rain > 0) o.interval /= 2; // Lluvia de flechas: los Elfos disparan el doble de rápido
         break;
       case 'alquimista':
-        o.dmg = 9 * (B >= 1 ? 1.3 : 1); // daño por segundo dentro de la zona
+        o.dmg = 9 * (B >= 1 ? 1.3 : 1) * (C >= 1 ? 1.2 : 1); // daño por segundo dentro de la zona (Gran alcance: +20%)
         o.interval = 2.4 / (A >= 3 ? 1.3 : 1);
         o.range = 161 * (C >= 1 ? 1.2 : 1); // 70% del alcance anterior (230)
         o.zoneR = 40 * (A >= 1 ? 1.3 : 1);
         o.zoneLife = 3 + (A >= 2 ? 3 : 0);
         o.potions = B >= 3 ? 2 : 1;
-        o.goldCharge = B >= 2; // Viscosidad: cada 3ª poción vuelve dorados a los zombis
+        o.goldCharge = B >= 2; // Transmutación: cada 4ª poción vuelve dorados a los zombis
         o.corrode = C >= 2;
         o.poison = C >= 3;
         o.poisonDps = 6 * (C >= 4 ? 5 : 1); // Ácido sulfúrico: el veneno hace x5
         o.epidemic = false;
-        o.impact = A >= 4;
+        o.impact = false;
+        o.booster = A >= 4; // Pócima potenciadora
         break;
       case 'mago':
         o.dmg = 18 * (B >= 1 ? 1.25 : 1); // antes 22
@@ -1172,7 +1276,8 @@ export default class GameScene extends Phaser.Scene {
         o.echo = A >= 3; // Eco arcano: fragmentos con penetración infinita
         o.nova = A >= 4; // Supernova: cada 5º hechizo con aura de luz
         o.volcano = B >= 2; // Piroclasto: cada 3 ataques, disparo volcánico
-        o.explode = B >= 3;
+        o.explode = false;
+        o.orbital = B >= 3; // Fuego orbital
         o.slow = C >= 1;
         o.chain = C >= 4; // Cadena de rayos: rayo periódico que salta entre enemigos
         break;
@@ -1180,10 +1285,8 @@ export default class GameScene extends Phaser.Scene {
         Object.assign(o, this.newStats(t)); // defensas nuevas (src/newTowers.js)
         break;
     }
-    if (this.buffs.horn > 0) {
-      o.interval /= 1.3;
-      if (t.type === 'barbaro') o.dmg *= 2;
-    }
+    if (this.buffs.horn > 0) o.dmg *= t.type === 'barbaro' ? 2 : 1.5; // Cuerno Vikingo: +50% de daño a todos, Bárbaros x2
+    if (t.powerUntil > this.now) o.dmg *= 2; // Pócima potenciadora del Alquimista: x2 de daño 8 s
     // las mejoras caras pesan en el daño: cada camino en nivel 3 da +25% y el nivel 4 otro +15% (en total +40%)
     o.dmg *= this.tierBoost(t);
     // bonificaciones de otras defensas (Monje, Midas, Ingeniero, Nigromante...)
@@ -1259,7 +1362,7 @@ export default class GameScene extends Phaser.Scene {
           const ay = MAP_Y + 40 + Math.random() * (this.WH - 80);
           this.effects.push({ kind: 'arrowrain', x: ax, y: ay, life: 1.1, max: 1.1, arrows: [{ dx: 0, dy: 0, delay: Math.random() * 0.3 }] });
         }
-        this.buffs.rain = 5;
+        this.buffs.rain = 6; // 6 s de ultracríticos
         break;
       case 'alquimista': {
         if (!live.length) return;
@@ -1293,7 +1396,7 @@ export default class GameScene extends Phaser.Scene {
       case 'mago':
         // Orbe arcano: carga 5 s una bola de magia sobre su cabeza; luego se divide en 3 orbes que buscan a los 3 zombis con más vida
         if (!live.length) return;
-        this.projectiles.push({ kind: 'arcCharge', x: t.x, y: t.y - 58, t: 0, dur: 5, src: t, dmg: s.dmg * 15 }); // el triple que antes
+        this.projectiles.push({ kind: 'arcCharge', x: t.x, y: t.y - 58, t: 0, dur: 5, src: t, dmg: s.dmg * 20 }); // 20 hechizos por orbe
         break;
       default:
         if (!this.ntSkill(t, s, live)) return;
@@ -1719,6 +1822,16 @@ export default class GameScene extends Phaser.Scene {
       this.waveRunning = false;
       this.ntOnWaveEnd();
       this.uiFloat(W / 2, MAP_Y + 120, `Oleada ${this.waveNo} superada`, '#9be4ff');
+      // superar la oleada 10 da un 33% de probabilidad de ganar 1 lingote de oro (una vez por partida, no en el tutorial)
+      if (this.waveNo === 10 && !this.level.tutorial && !this.run.ingotRolled) {
+        this.run.ingotRolled = true;
+        if (Math.random() < 0.33) {
+          this.sv.ingots += 1;
+          save();
+          this.run.waveIngot = true;
+          this.notice('🥇 ¡+1 lingote de oro por superar la oleada 10!', '#ffd54f', 3.5);
+        }
+      }
       if (this.waveNo >= this.level.waveCount) this.finish(true);
       else this.countdown = this.autoplay ? 3 : 9999; // con Autoplay la siguiente sale sola; si no, se espera al botón de oleada
     }
@@ -1802,6 +1915,20 @@ export default class GameScene extends Phaser.Scene {
       if (t.bloodT <= 0) t.blood = 0;
     }
     if (t.type === 'barbaro' && t.ups.C >= 3) t.charge += dt;
+    // Fuego orbital (Mago B3): 3 bolas de fuego giran a su alrededor; 120 de daño por segundo a los que tocan
+    if (t.type === 'mago' && t.ups.B >= 3) {
+      t.orbAng = (t.orbAng || 0) + dt * 2.4;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        for (let i = 0; i < 3; i++) {
+          const a = t.orbAng + (i * Math.PI * 2) / 3;
+          if (dist2(t.x + Math.cos(a) * 62, t.y + Math.sin(a) * 62, e.x, e.y) <= 14 + e.def.size * 0.3) {
+            this.damage(e, 120 * dt, { src: t, dtype: 'fuego', dot: true });
+            break;
+          }
+        }
+      }
+    }
     if (t.type === 'mago' && t.ups.C >= 4) {
       t.zapT += dt;
       if (t.zapT >= 4) {
@@ -1851,7 +1978,7 @@ export default class GameScene extends Phaser.Scene {
             }
             let hit = s.dmg;
             if (Math.random() < s.crit) {
-              hit *= t.bloodUntil > this.now ? 5 : s.critMult; // Sed de sangre: críticos x5
+              hit *= s.critMult;
               this.critText(e);
             }
             if ((e.def.boss || e.def.mini) && s.boss5) hit *= 4; // Conquistador: x4
@@ -1860,6 +1987,8 @@ export default class GameScene extends Phaser.Scene {
             if (s.knock && e === target && !e.dead && this.canPush(e)) e.dist = Math.max(0, e.dist - 15.4); // empuja un 30% menos que antes (22)
           }
           this.effects.push({ kind: 'cone', x: t.x, y: t.y, ang, range: s.range, full, life: 0.18, max: 0.18, multi });
+          // Tajo fulminante: un tajo del tamaño del héroe que recorre toda la pantalla (200 de daño, también a voladores)
+          if (s.slash) this.projectiles.push({ kind: 'slash', x: t.x, y: t.y, ang, speed: 720, dmg: 200, hit: new Set(), src: t });
         };
         strike();
         if (multi) {
@@ -1887,6 +2016,7 @@ export default class GameScene extends Phaser.Scene {
             dmg: s.dmg * mult,
             dtype: s.dark ? 'oscuridad' : 'normal', // Magia oscura: daño de oscuridad (ya no ignora las resistencias)
             crit: s.crit,
+            ultra: s.ultra,
             dark: s.dark,
             execute: s.execute,
             slow: s.slow,
@@ -1909,7 +2039,26 @@ export default class GameScene extends Phaser.Scene {
         const inRange = this.targetsIn(t, s.range);
         if (!inRange.length) return;
         t.throws += 1;
-        const goldPotion = s.goldCharge && t.throws % 3 === 0; // tras atacar dos veces, la siguiente poción es dorada
+        // Pócima potenciadora: tras 6 ataques, la 7ª poción cae sobre el héroe más cercano y le duplica el daño 8 s
+        if (s.booster && t.throws % 7 === 0) {
+          let hero = null;
+          let hb = s.range;
+          for (const o of this.towers) {
+            if (o === t) continue;
+            const d = dist2(t.x, t.y, o.x, o.y);
+            if (d <= hb) {
+              hb = d;
+              hero = o;
+            }
+          }
+          if (hero) {
+            this.projectiles.push({ kind: 'potion', sx: t.x, sy: t.y, tx: hero.x, ty: hero.y, x: t.x, y: t.y, t: 0, dur: 0.6, boost: hero, src: t });
+            this.towerAnim(t, hero);
+            t.cd = s.interval;
+            break;
+          }
+        }
+        const goldPotion = s.goldCharge && t.throws % 4 === 0; // tras atacar tres veces, la siguiente poción es dorada
         for (let i = 0; i < s.potions; i++) {
           const target = inRange[Math.min(i, inRange.length - 1)];
           this.projectiles.push({
@@ -1994,7 +2143,7 @@ export default class GameScene extends Phaser.Scene {
 
   updateProjectiles(dt) {
     for (const p of this.projectiles) {
-      if (p.kind === 'rock' || p.kind === 'ghost' || p.kind === 'wisp' || p.kind === 'blood') {
+      if (p.kind === 'rock' || p.kind === 'ghost' || p.kind === 'wisp' || p.kind === 'blood' || p.kind === 'slash') {
         this.ntProjectile(p, dt);
         continue;
       }
@@ -2003,6 +2152,15 @@ export default class GameScene extends Phaser.Scene {
         const k = Math.min(1, p.t / p.dur);
         p.x = p.sx + (p.tx - p.sx) * k;
         p.y = p.sy + (p.ty - p.sy) * k - Math.sin(k * Math.PI) * 70;
+        if (k >= 1 && p.boost) {
+          p.dead = true;
+          if (this.towers.includes(p.boost)) {
+            p.boost.powerUntil = this.now + 8; // no se acumula: solo renueva los 8 s
+            this.addRing(p.tx, p.ty, 46, 0xff5252, 0.6);
+            this.floatText(p.tx, p.ty - 50, '⚗ x2 daño', '#ff8a80');
+          }
+          continue;
+        }
         if (k >= 1) {
           p.dead = true;
           this.zones.push({
@@ -2045,7 +2203,7 @@ export default class GameScene extends Phaser.Scene {
             for (let i = 0; i < 3; i++) {
               const e = live[i % live.length];
               const dur = Math.max(0.55, Math.hypot(e.x - p.x, e.y - p.y) / 650) + i * 1.0; // cada uno llega 1 s después que el anterior
-              this.projectiles.push({ kind: 'arcFrag', sx: p.x, sy: p.y, x: p.x, y: p.y, tx: e.x, ty: e.y, target: e, t: 0, dur, bend: BEND[i], dmg: p.dmg * (i === 0 ? 2 : 1), src: p.src, trail: [] }); // la 1ª, 6 veces el daño de antes
+              this.projectiles.push({ kind: 'arcFrag', sx: p.x, sy: p.y, x: p.x, y: p.y, tx: e.x, ty: e.y, target: e, t: 0, dur, bend: BEND[i], dmg: p.dmg * (i === 0 ? 3 : 1), area: i > 0, src: p.src, trail: [] }); // la 1ª, 60 hechizos; la 2ª y la 3ª, en área
             }
           }
         }
@@ -2076,6 +2234,8 @@ export default class GameScene extends Phaser.Scene {
           p.dead = true;
           if (p.target && !p.target.dead) {
             this.damage(p.target, p.dmg, { src: p.src, dtype: 'luz' });
+            // el 2º y el 3er orbe hacen el daño en área (radio 70)
+            if (p.area) for (const o of this.enemiesNear(p.x, p.y, 70)) if (o !== p.target) this.damage(o, p.dmg, { src: p.src, dtype: 'luz' });
             // congela 6 s a su zombi, también a jefes y minijefes
             if (!p.target.dead) p.target.frozenUntil = Math.max(p.target.frozenUntil || 0, this.now + 6);
           }
@@ -2188,13 +2348,13 @@ export default class GameScene extends Phaser.Scene {
       if (p.tele) {
         // Telequinesis: el siguiente enemigo más cercano, esté donde esté (dentro de un rango razonable)
         // solo enemigos por delante (hasta ~80º de desvío), para que la flecha nunca tenga que dar la vuelta
-        let bd = 260;
+        let bd = 270;
         for (const o of this.enemies) {
           if (o.dead || p.hit.has(o)) continue;
           const d2 = dist2(e.x, e.y, o.x, o.y);
           let da = Math.atan2(o.y - e.y, o.x - e.x) - p.ang;
           da = Math.atan2(Math.sin(da), Math.cos(da));
-          if (Math.abs(da) > 1.4) continue;
+          if (Math.abs(da) > 1.92) continue; // hasta 110 grados de desvío
           if (d2 < bd) {
             bd = d2;
             next = o;
@@ -2240,11 +2400,13 @@ export default class GameScene extends Phaser.Scene {
   arrowDamage(p, e) {
     let dmg = p.dmg;
     if (p.execute && e.hp / e.maxHp < 0.35) dmg *= 3;
-    if (p.crit && Math.random() < p.crit) {
+    if (p.ultra && Math.random() < p.ultra) {
+      dmg *= 10; // ultracrítico
+      this.critText(e, 'ULTRA');
+    } else if (p.crit && Math.random() < p.crit) {
       dmg *= 2; // crítico (Ojo de halcón)
       this.critText(e);
     }
-    if (p.dark && (e.def.boss || e.def.mini)) dmg *= 2;
     if (p.slow) this.applySlow(e, 0.25, 1.5);
     this.damage(e, dmg, { dtype: p.dtype, src: p.src });
   }
@@ -2255,7 +2417,7 @@ export default class GameScene extends Phaser.Scene {
     if (p.nova) {
       this.addRing(x, y, p.blast, 0xfff2a8, 0.5);
       // aura de luz que se queda un momento haciendo daño continuo
-      this.zones.push({ x, y, r: p.blast * 1.3, life: 2.5, tick: 0, dps: p.dmg * 2.88, aura: true, dtype: 'luz', src: p.src }); // x3 y +20%
+      this.zones.push({ x, y, r: p.blast * 1.3, life: 4, tick: 0, dps: p.dmg * 8, aura: true, dtype: 'luz', src: p.src }); // zona de luz 4 s (8 veces su daño por segundo)
     }
     if (p.echo) {
       // Eco arcano: el hechizo se fragmenta en abanico hacia delante (en la dirección en que iba); los fragmentos atraviesan a todos los zombis
@@ -2336,7 +2498,7 @@ export default class GameScene extends Phaser.Scene {
           if (z.corrode) e.corrodeUntil = this.now + 3;
           if (z.slow) this.applySlow(e, z.slow, 1.2);
           if (z.poison && e.poisonUntil <= this.now) {
-            e.poisonUntil = this.now + 7;
+            e.poisonUntil = this.now + 10;
             e.poisonDps = z.poisonDps;
             e.poisonSpread = !!z.epidemic;
             e.poisonSrc = z.src;
@@ -2371,7 +2533,7 @@ export default class GameScene extends Phaser.Scene {
             e.spreadT = 0.5;
             for (const o of this.enemiesNear(e.x, e.y, 60)) {
               if (o.poisonUntil <= this.now) {
-                o.poisonUntil = this.now + 7;
+                o.poisonUntil = this.now + 10;
                 o.poisonDps = e.poisonDps;
                 o.poisonSpread = true;
                 o.poisonSrc = e.poisonSrc;
@@ -2442,15 +2604,15 @@ export default class GameScene extends Phaser.Scene {
   damage(e, amount, opts = {}) {
     if (e.dead) return;
     // los voladores solo reciben daño de los héroes antiaéreos
-    if (!this.canHit(opts.src, e)) return;
+    if (!opts.air && !this.canHit(opts.src, e)) return;
     let a = amount;
     // tipo de daño: el que indica el ataque o el del héroe que lo hace
     const dt = opts.dtype || (opts.src && HERO_DTYPE[opts.src.type]) || 'normal';
-    if (!opts.ignoreResist) a *= 1 - (e.res[dt] || 0) * (dt === 'normal' ? (opts.resMul ?? 1) * (e.armorHalfUntil > this.now ? 0.5 : 1) : 1);
+    if (!opts.ignoreResist) a *= 1 - (e.res[dt] || 0) * (opts.resHalf ? 0.5 : 1) * (dt === 'normal' ? (opts.resMul ?? 1) * (e.armorHalfUntil > this.now ? 0.5 : 1) : 1);
     // luz y oscuridad: cada una hace más daño a los que resisten la otra
     if (dt === 'luz' && (e.res.oscuridad || 0) > 0) a *= 1.5;
     if (dt === 'oscuridad' && (e.res.luz || 0) > 0) a *= 1.5;
-    if (e.corrodeUntil > this.now) a *= 1.2;
+    if (e.corrodeUntil > this.now) a *= 1.25; // Corrosión
     if (e.markUntil > this.now) a *= e.markMult || 1; // marcado (Empalamiento, Juicio divino)
     if (e.shredUntil > this.now) a *= 1 + (e.shredAmt || 0); // resistencia reducida (maldición, Lanza del rey, oro frágil)
     if (opts.turret) e.turretHit = opts.src;
@@ -2465,8 +2627,25 @@ export default class GameScene extends Phaser.Scene {
     e.dead = true;
     this.leakedWave = true;
     this.destroyEnemyViews(e);
-    this.lives -= e.def.leak;
-    this.floatText(this.WW - 90, e.y - 30, `-${e.def.leak} ❤`, '#ff6b6b');
+    // las estacas absorben primero las vidas que se perderían
+    let dmg = e.def.leak;
+    if (this.stakes > 0) {
+      const soak = Math.min(this.stakes, dmg);
+      this.stakes -= soak;
+      dmg -= soak;
+      this.floatText(this.WW - 138, e.y - 30, `-${soak} 🪵`, '#ffcc80');
+      if (this.stakeTxt) {
+        if (this.stakes > 0) this.stakeTxt.setText(`🪵 ${this.stakes}`);
+        else {
+          this.stakeTxt.destroy();
+          this.stakeGfx.destroy();
+          this.stakeTxt = null;
+          this.stakeGfx = null;
+        }
+      }
+    }
+    this.lives -= dmg;
+    if (dmg > 0) this.floatText(this.WW - 90, e.y - 30, `-${dmg} ❤`, '#ff6b6b');
     if (this.lives <= 0) {
       this.lives = 0;
       this.finish(false);
@@ -2479,7 +2658,6 @@ export default class GameScene extends Phaser.Scene {
     playFx(this, e.def.boss ? 'fx_explosion2' : 'fx_dust', e.x, e.y + 6, e.def.boss ? 1.6 : 0.9, 27);
     this.run.kills += 1;
     // Sed de sangre del Bárbaro (A4): tras una baja suya, sus críticos hacen x5 durante 5 s
-    if (src && src.type === 'barbaro' && src.ups.A >= 4 && this.towers.includes(src)) src.bloodUntil = this.now + 5;
     // Cadáveres ardientes del Mago (B3)
     if (e.burnExplode && e.burnUntil > this.now) {
       const d = e.burnExplode.dmg;
@@ -2493,8 +2671,10 @@ export default class GameScene extends Phaser.Scene {
     let sup = e.summoned ? Math.ceil(baseReward * 0.3) : baseReward; // los refuerzos invocados dan poco
     if (this.infernal) sup *= 0.8;
     if (golden) {
-      // zombi dorado: +30% de suministros respecto al mismo zombi sin el efecto (no acumulable)
-      const gm = e.goldMult || 1.3;
+      // zombi dorado: +50% de suministros respecto al mismo zombi sin el efecto (no acumulable)
+      // Midas verdadero (A4): +20% por cada Rey Midas que lo tenga (máx. 3 acumulaciones)
+      const trueM = Math.min(3, this.towers.filter((x) => x.type === 'midas' && x.ups.A >= 4).length);
+      const gm = (e.goldMult || 1.5) + 0.2 * trueM;
       if (e.goldBy) e.goldBy.goldEarned = (e.goldBy.goldEarned || 0) + sup * (gm - 1); // lo extra cuenta para el Rey Midas que lo doró
       sup *= gm;
     }
@@ -2533,7 +2713,7 @@ export default class GameScene extends Phaser.Scene {
     this.run.coins += this.run.tutorialBonus;
     if (this.infernal) this.run.coins = 0; // el modo infernal no da oro (su premio son los cerebros)
     sv.coins += this.run.coins;
-    let extra = '';
+    let extra = this.run.waveIngot ? '\n🥇 +1 lingote de oro (oleada 10)' : '';
     // estrellas: 3 = ninguna vida perdida, 2 = perdiste algo (hasta 2/3 de la vida), 1 = perdiste más de 2/3
     let stars = 0;
     if (win) {
@@ -2701,9 +2881,9 @@ export default class GameScene extends Phaser.Scene {
 
   // -------------------------------------------------------------------- UI
   // «CRIT» en rojo encima del enemigo al hacer un golpe crítico (sube y desaparece rápido)
-  critText(e) {
+  critText(e, label = 'CRIT') {
     const tx = this.add
-      .text(e.x, e.y - e.def.size * 0.9 - 12, 'CRIT', { fontFamily: FONT, fontSize: '19px', color: '#ff1744', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4 })
+      .text(e.x, e.y - e.def.size * 0.9 - 12, label, { fontFamily: FONT, fontSize: '19px', color: '#ff1744', fontStyle: 'bold', stroke: '#000000', strokeThickness: 4 })
       .setOrigin(0.5)
       .setDepth(36);
     this.tweens.add({ targets: tx, y: tx.y - 22, alpha: 0, duration: 450, ease: 'Quad.easeOut', onComplete: () => tx.destroy() });
@@ -3000,7 +3180,7 @@ export default class GameScene extends Phaser.Scene {
       if (t.ascUntil > this.now) cols.push(0xffd700, 0xfffde7, 0xffd700); // Ascensión: oro y luz
       const ascScale = (t.art.scale || 1) * (t.ascUntil > this.now ? 1.1 : 1);
       if (Math.abs(t.txt.scaleX - ascScale) > 0.001) t.txt.setScale(ascScale);
-      if (t.bloodUntil > this.now) cols.push(0xd50000); // Sed de sangre: partículas rojas
+      if (t.powerUntil > this.now) cols.push(0xff5252, 0xffab91); // Pócima potenciadora: partículas rojas
       if (this.buffs.rain > 0 && t.type === 'elfo') cols.push(0x66bb6a); // Lluvia de flechas
       if (t.auraSpeed > 1.001) cols.push(0x4fc3f7);
       if (t.auraDmg > 1.001) cols.push(0xef5350);

@@ -2,6 +2,7 @@
 import { LEVELS, waveGroups } from './data/levels.js';
 import { ENEMIES } from './data/enemies.js';
 import { towerUnlocked, maxSlots } from './data/tree.js';
+import { TOWERS } from './data/towers.js';
 
 // Cada 5 niveles se cambia de etapa (y de fondo en el selector)
 export const STAGES = [
@@ -20,11 +21,9 @@ export const ENEMY_ORDER = Object.keys(ENEMIES);
 export function teamFor(sv, lv) {
   if (lv.tutorial) return lv.towers.slice();
   const max = maxSlots(sv);
-  const ok = (id) => lv.towers.includes(id) && towerUnlocked(sv, id);
-  const saved = (sv.team || []).filter((id) => towerUnlocked(sv, id)).slice(0, max);
-  let team = saved.filter(ok);
-  for (const id of lv.towers) if (team.length < saved.length && ok(id) && !team.includes(id)) team.push(id);
-  if (!team.length) team = lv.towers.filter(ok).slice(0, max);
+  // el equipo elegido se lleva a todos los niveles
+  let team = (sv.team || []).filter((id) => towerUnlocked(sv, id)).slice(0, max);
+  if (!team.length) team = Object.keys(TOWERS).filter((id) => towerUnlocked(sv, id)).slice(0, max);
   if (!team.length) team = lv.towers.slice(0, max);
   return team;
 }

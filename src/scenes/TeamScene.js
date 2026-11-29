@@ -35,7 +35,7 @@ export default class TeamScene extends Phaser.Scene {
     this.drawCards();
     this.drawTeamStrip();
     this.add
-      .text(W / 2, H - 18, 'En cada nivel solo estarán los héroes que ese nivel permita. Los espacios extra se desbloquean con cerebros en el árbol de mejoras.', {
+      .text(W / 2, H - 18, 'Llevarás estos héroes a todos los niveles (menos al tutorial). Los espacios extra se desbloquean en el árbol de mejoras.', {
         fontFamily: FONT, fontSize: '14px', color: COL.cream, stroke: '#2e1c0f', strokeThickness: 3,
       })
       .setOrigin(0.5, 1)

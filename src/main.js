@@ -13,7 +13,7 @@ import TitleScene from './scenes/TitleScene.js';
 const TEXT_RES = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
 const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
 Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, text, style) {
-  const t = addText.call(this, x, y, text, { ...(style || {}), resolution: TEXT_RES });
+  const t = addText.call(this, x, y, text, { resolution: TEXT_RES, ...(style || {}) }); // un texto puede pedir otra resolución
   t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   return t;
 };

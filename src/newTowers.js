@@ -18,8 +18,9 @@ export const NewTowers = {
     switch (t.type) {
       case 'lancero':
         o.dmg = 80;
-        o.interval = 3;
-        o.range = 135 * (A >= 1 ? 1.2 : 1);
+        o.interval = 2.4;
+        o.range = 135 * (A >= 1 ? 1.3 : 1); // Asta reforzada: +30% de rango
+        o.crit = A >= 1 ? 0.15 : 0; // y +15% de crítico (x2)
         o.reach = o.range * (B >= 1 ? 2 : 1); // Jabalinas: llega el doble de lejos con el mismo rango
         o.anchor = A >= 2;
         o.mark = A >= 3;
@@ -35,22 +36,23 @@ export const NewTowers = {
         o.dmg = 7;
         o.interval = 1.1;
         o.range = 170;
-        o.auraR = 150;
+        o.auraR = 150 * (A >= 3 ? 1.15 : 1); // Santuario: aura un 15% más grande
         o.fervor = A >= 1;
         o.crown = A >= 2;
         o.sanct = A >= 3;
         o.judgement = A >= 4; // Juicio divino: automático cada 30 s
-        o.punish = B >= 1;
+        o.punish = false; // (Castigo eliminado)
+        o.mercy = B >= 1; // Misericordia
         o.tithe = B >= 2; // Diezmo de caridad
-        o.mercy = B >= 3;
+        o.blessing = B >= 3; // Bendición celestial
         o.silence = C >= 1;
         o.stunDur = C >= 2 ? 2 : 0.5;
         o.exorcism = C >= 3;
         o.plague = C >= 4;
         break;
       case 'ingeniero':
-        o.dmg = 12;
-        o.interval = 1.3;
+        o.dmg = 20;
+        o.interval = 1.1;
         o.range = 140;
         o.traps = A >= 1 ? (A >= 3 ? 6 : 3) : 0; // cepos (aturden 5 s)
         o.mines = A >= 2 ? 3 : 0; // Minas: 3 minas que se reponen 6 s después de explotar
@@ -97,7 +99,7 @@ export const NewTowers = {
         break;
       case 'nigromante':
         o.dmg = 95;
-        o.interval = 3.2;
+        o.interval = 2.4;
         o.range = 190;
         o.raise = A >= 1;
         o.unstable = A >= 2;
@@ -113,8 +115,8 @@ export const NewTowers = {
         o.soulMax = C >= 4 ? 20 : 10;
         break;
       case 'druida':
-        o.dmg = 11;
-        o.interval = 1.2;
+        o.dmg = 24;
+        o.interval = 1.0;
         o.range = 170;
         o.roots = A >= 1;
         o.thorns = A >= 2;
@@ -155,7 +157,7 @@ export const NewTowers = {
     const s = this.stats(m);
     e.goldUntil = this.now + 600;
     e.goldBy = m; // para el contador de oro recaudado del Rey Midas
-    e.goldMult = 1.3; // dorado: +30% de suministros
+    e.goldMult = 1.5; // dorado: +50% de suministros
     if (s.fragile) this.ntShred(e, 600, 0.2);
     if (s.statue && e.def.mini) this.ntImmobilize(e, 5, 5, true); // Estatua: el toque aturde 5 s a los minijefes
   },
@@ -171,12 +173,12 @@ export const NewTowers = {
   ntCurseHit(e, t, s) {
     if (e.dead || !s.curse) return;
     if (e.curseUntil > this.now) {
-      if (s.pact) this.damage(e, e.maxHp * 0.03, { src: t, ignoreResist: true });
+      if (s.pact) this.damage(e, e.def.boss || e.def.mini ? Math.min(300, e.maxHp * 0.03) : e.maxHp * 0.03, { src: t, ignoreResist: true }); // máx. 300 a jefes y minijefes
       e.curseUntil = this.now + 8;
       return;
     }
     e.curseHits = (e.curseHits || 0) + 1;
-    if (e.curseHits >= 3) {
+    if (e.curseHits >= 2) {
       e.curseHits = 0;
       this.ntCurse(e, t);
     }
@@ -254,7 +256,7 @@ export const NewTowers = {
         for (const o of this.towers) {
           if (o === m || D(m.x, m.y, o.x, o.y) > s.auraR) continue;
           if (s.fervor) o.auraSpeed = Math.max(o.auraSpeed, 1.1);
-          if (s.crown) o.auraDmg = Math.max(o.auraDmg, 1.1);
+          if (s.crown) o.auraDmg = Math.max(o.auraDmg, 1.2); // Corona de luz: +20%
         }
         if (s.sanct) {
           m.sanctT = (m.sanctT || 0) - dt;
@@ -303,7 +305,7 @@ export const NewTowers = {
       case 'monje':
         if (s.silence) {
           t.stunT = (t.stunT || 0) + dt;
-          if (t.stunT >= 4) {
+          if (t.stunT >= 2) {
             const tg = this.pickTarget(t, s.range);
             if (tg) {
               t.stunT = 0;
@@ -325,7 +327,7 @@ export const NewTowers = {
         }
         if (s.judgement) {
           t.judgeT = (t.judgeT || 0) + dt;
-          if (t.judgeT >= 30 && this.enemies.some((e) => !e.dead)) {
+          if (t.judgeT >= 15 && this.enemies.some((e) => !e.dead)) {
             t.judgeT = 0;
             this.ntJudgement(t, s);
             this.floatText(t.x, t.y - 44, '⚡ Juicio divino', '#fff59d');
@@ -377,8 +379,7 @@ export const NewTowers = {
         }
         break;
       case 'nigromante':
-        if (s.soulRay || s.soulStorm) this.ntSouls(t, s);
-        break;
+        break; // el Rayo de almas y la Tormenta de almas no gastan almas: se aplican al atacar
       case 'druida':
         this.ntDruid(t, s, dt);
         break;
@@ -421,8 +422,8 @@ export const NewTowers = {
       t.wolfT = (t.wolfT || 0) - dt;
       const mine = this.allies.filter((a) => a.kind === 'wolf' && a.owner === t).length;
       if (t.wolfT <= 0 && mine === 0 && this.enemies.some((e) => !e.dead)) {
-        t.wolfT = 16;
-        for (let i = 0; i < s.wolves; i++) this.allies.push({ kind: 'wolf', owner: t, life: 8, cd: 0.2, x: t.x + i * 14, y: t.y + 12, face: 1 });
+        t.wolfT = 14;
+        for (let i = 0; i < s.wolves; i++) this.allies.push({ kind: 'wolf', owner: t, life: 12, cd: 0.2, x: t.x + i * 14, y: t.y + 12, face: 1 });
         this.floatText(t.x, t.y - 44, '🐺 ¡Lobo!', '#aed581');
       }
     }
@@ -483,11 +484,15 @@ export const NewTowers = {
         if (s.soulRay && (t.souls || 0) >= 5) {
           // Rayo de almas: un rayo de energía oscura que atraviesa a todos los de la línea (mucho más daño)
           const ang = Math.atan2(tg.y - t.y, tg.x - t.x);
-          this.ntLine(t.x, t.y, ang, s.range + 60, 16).forEach((e) => {
-            this.damage(e, s.dmg * 3, { src: t, dtype: 'oscuridad' });
+          // Tormenta de almas (C4): +10% de daño por cada alma a partir de la 5ª (5 almas = +10%), y el rayo crece en longitud y grosor
+          const extra = s.soulStorm ? Math.max(0, (t.souls || 0) - 4) : 0;
+          const len = s.range + 60 + extra * 5;
+          const width = 16 + extra * 1.5;
+          this.ntLine(t.x, t.y, ang, len, width).forEach((e) => {
+            this.damage(e, s.dmg * 3 * (1 + 0.1 * extra), { src: t, dtype: 'oscuridad' });
             this.ntCurseHit(e, t, s);
           });
-          this.effects.push({ kind: 'darkbeam', x: t.x, y: t.y - 12, ang, len: s.range + 60, life: 0.35, max: 0.35 });
+          this.effects.push({ kind: 'darkbeam', x: t.x, y: t.y - 12, ang, len, life: 0.35, max: 0.35, grow: 1 + extra * 0.06 });
         } else {
           // bola de sangre: sale despacio y acelera rápido hasta el zombi
           this.projectiles.push({ kind: 'blood', x: t.x, y: t.y - 14, target: tg, lx: tg.x, ly: tg.y, v: 60, dmg: s.dmg, stats: s, src: t, trail: [] });
@@ -511,7 +516,7 @@ export const NewTowers = {
     t.combo = 0;
     const reach = s.reach * (1 + 0.2 * combo);
     const mul = combo > 0 ? 3 : 1;
-    const fan = s.fan && t.throws % 4 === 0;
+    const fan = s.fan && t.throws % 3 === 0; // Abanico: cada 3er lanzamiento
     const angles = fan ? [-0.5, -0.25, 0, 0.25, 0.5].map((d) => ang + d) : [ang];
     // el zombi con más vida a tiro (Duelo)
     let duel = null;
@@ -548,8 +553,11 @@ export const NewTowers = {
       let d = s.dmg * mul;
       if (s.steel && e === head) d *= 1.4;
       if (o.duel && e === o.duel) d *= 1.5;
-      if (s.king && (e.def.resist > 0 || e.def.boss || e.def.mini)) d *= 3; // con armadura, jefes y minijefes
-      this.damage(e, d, { src: t });
+      if (s.crit && Math.random() < s.crit) {
+        d *= 2;
+        this.critText(e);
+      }
+      this.damage(e, d, { src: t, resHalf: s.king }); // Lanza del rey: ignora el 50% de la resistencia
       // Clavar lanza: ancla al primero que atraviesa (máx. 4 veces por zombi)
       if (s.anchor && o.anchor && i === 0 && !e.dead && (e.anchors || 0) < 4) {
         if (this.ntImmobilize(e, 3, 1)) {
@@ -648,7 +656,7 @@ export const NewTowers = {
     let d = s.dmg;
     let col = 0x9ccc65;
     if (sharp) {
-      d *= 2;
+      d *= 3; // astilla afilada: x3
       col = 0xdce775;
       if (Math.random() < (s.weak ? 0.5 : 0)) {
         d *= 2;
@@ -780,11 +788,11 @@ export const NewTowers = {
         }
         if (!this.enemies.some((z) => !z.dead && !z.def.flying && D(z.x, z.y, m.x, m.y) < 24)) continue;
         m.armed = false;
-        m.rearm = 6;
-        this.ntSplash(m.x, m.y, 62, 45 * k * this.tierBoost(t), { src: t, color: 0xff7043 });
+        m.rearm = 4;
+        this.ntSplash(m.x, m.y, 62, 120 * k * this.tierBoost(t), { src: t, color: 0xff7043 });
         if (s.cross) {
           [[55, 0], [-55, 0], [0, 55], [0, -55]].forEach(([ox, oy], i) => {
-            this.timers.push({ t: 0.12 + i * 0.04, fn: () => this.ntSplash(m.x + ox, m.y + oy, 40, 45 * k * 1.5 * this.tierBoost(t), { src: t, color: 0xffab40 }) });
+            this.timers.push({ t: 0.12 + i * 0.04, fn: () => this.ntSplash(m.x + ox, m.y + oy, 40, 120 * k * 1.5 * this.tierBoost(t), { src: t, color: 0xffab40 }) });
           });
         }
       }
@@ -793,7 +801,7 @@ export const NewTowers = {
     if (s.turrets) {
       t.turretCd = t.turretCd || [0, 0, 0];
       t.turretAng = t.turretAng || [-Math.PI / 2, Math.PI, 0];
-      const dmg = 9 * this.tierBoost(t) * (t.auraDmg || 1) * k;
+      const dmg = 22 * this.tierBoost(t) * (t.auraDmg || 1) * k;
       for (let i = 0; i < s.turrets; i++) {
         t.turretCd[i] -= dt;
         if (t.turretCd[i] > 0) continue;
@@ -828,7 +836,7 @@ export const NewTowers = {
     if (s.golem) {
       t.golemT = (t.golemT ?? 22) - dt;
       if (t.golemT <= 0 && this.waveRunning) {
-        t.golemT = 40;
+        t.golemT = 30; // sale cada 30 s y dura 30 s: casi siempre hay uno
         // nace en el punto del camino más cercano al Ingeniero (dentro de su radio)
         let ri = 0, bd0 = 1e9, d0 = 0;
         this.routes.forEach((R, r) => {
@@ -880,7 +888,7 @@ export const NewTowers = {
           if (list.length) {
             a.cd = 1.2 / k;
             this.ntGolemAttack(a, list[0]);
-            this.projectiles.push({ kind: 'scrap', x: a.x, y: a.y - 24, target: list[0], lx: list[0].x, ly: list[0].y, dmg: 18 * this.tierBoost(o) * (o.auraDmg || 1), src: o, spin: 0 });
+            this.projectiles.push({ kind: 'scrap', x: a.x, y: a.y - 24, target: list[0], lx: list[0].x, ly: list[0].y, dmg: 45 * this.tierBoost(o) * (o.auraDmg || 1), src: o, spin: 0 });
           }
         }
       } else if (a.kind === 'wolf') {
@@ -905,7 +913,7 @@ export const NewTowers = {
             a.cd -= dt;
             if (a.cd <= 0) {
               a.cd = 0.5;
-              this.damage(tg, 15 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
+              this.damage(tg, 30 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
               this.effects.push({ kind: 'bolt', x: a.x, y: a.y, x2: tg.x, y2: tg.y, life: 0.12, max: 0.12, color: 0xef9a9a });
             }
           }
@@ -950,7 +958,7 @@ export const NewTowers = {
             a.cd = 0.9;
             this.ntGolemAttack(a, near[0]);
             this.addRing(a.x, a.y, 105, 0x8bc34a, 0.3);
-            near.forEach((e) => this.damage(e, 20 * this.tierBoost(o) * (o.auraDmg || 1), { src: o }));
+            near.forEach((e) => this.damage(e, 50 * this.tierBoost(o) * (o.auraDmg || 1), { src: o }));
           }
         }
       } else if (a.kind === 'minion') {
@@ -980,7 +988,7 @@ export const NewTowers = {
                 this.damage(tg, 200 * (o.auraDmg || 1), { src: o });
               } else {
                 a.cd = 0.8;
-                this.damage(tg, 12 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
+                this.damage(tg, 30 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
               }
             }
           }
@@ -1039,6 +1047,19 @@ export const NewTowers = {
 
   // ------------------------------------------------------------------ PROYECTILES NUEVOS
   ntProjectile(p, dt) {
+    if (p.kind === 'slash') {
+      // tajo que recorre toda la pantalla y daña una vez a cada zombi que atraviesa (también voladores)
+      const step = p.speed * dt;
+      p.x += Math.cos(p.ang) * step;
+      p.y += Math.sin(p.ang) * step;
+      for (const e of this.enemies) {
+        if (e.dead || p.hit.has(e) || D(p.x, p.y + (e.flyY ? 0 : 0), e.x, e.y) > 30 + e.def.size * 0.3) continue;
+        p.hit.add(e);
+        this.damage(e, p.dmg, { src: p.src, air: true });
+      }
+      if (p.x < -60 || p.x > this.WW + 60 || p.y < MAP_Y - 60 || p.y > this.worldBottom + 60) p.dead = true;
+      return;
+    }
     if (p.kind === 'scrap') {
       if (p.target && !p.target.dead) {
         p.lx = p.target.x;
@@ -1072,11 +1093,11 @@ export const NewTowers = {
       p.trail.forEach((q) => (q.life -= dt));
       if (d <= step + 6) {
         p.dead = true;
-        if (p.target && !p.target.dead) {
-          this.damage(p.target, p.dmg, { src: p.src, dtype: 'oscuridad' });
-          this.ntCurseHit(p.target, p.src, p.stats);
-        }
-        this.addRing(p.lx, p.ly, 16, 0xb71c1c, 0.3);
+        // la bola de sangre explota: daño a todos en un radio de 50
+        const main = p.target && !p.target.dead ? p.target : null;
+        for (const e of this.enemiesNear(p.lx, p.ly - (main && main.flyY ? main.flyY : 0), 50)) this.damage(e, p.dmg, { src: p.src, dtype: 'oscuridad' });
+        if (main && !main.dead) this.ntCurseHit(main, p.src, p.stats);
+        this.addRing(p.lx, p.ly, 50, 0xb71c1c, 0.35);
       } else {
         p.x += (dx / d) * step;
         p.y += (dy / d) * step;
@@ -1178,7 +1199,7 @@ export const NewTowers = {
           }
         }
         if (!near) return false;
-        near.ascUntil = this.now + 10;
+        near.ascUntil = this.now + 15;
         this.addRing(near.x, near.y, 60, 0xffd700, 0.9);
         this.effects.push({ kind: 'column', x: near.x, y: near.y, life: 0.8, max: 0.8, hit: true });
         this.floatText(near.x, near.y - 50, '✨ Ascensión', '#ffd700');
@@ -1244,7 +1265,7 @@ export const NewTowers = {
         top.forEach((e) => {
           if (e.dead) return;
           this.effects.push({ kind: 'column', x: e.x, y: e.y, life: 0.5, max: 0.5, hit: true });
-          this.damage(e, s.dmg * 20, { src: t, dtype: 'luz' });
+          this.damage(e, s.dmg * 60, { src: t, dtype: 'luz' });
           this.ntMark(e, 10, 1.25);
         });
       },
@@ -1273,7 +1294,7 @@ export const NewTowers = {
         if (s.bond) t.souls = Math.min(s.soulMax, (t.souls || 0) + 1); // cada baja cerca carga un alma
         if (s.raise) {
           if ((e.def.boss || e.def.mini) && s.lord) this.ntRaise(t, e, true);
-          else if (Math.random() < 0.2) this.ntRaise(t, e, false);
+          else if (Math.random() < 0.35) this.ntRaise(t, e, false);
         }
       }
     }
@@ -1283,16 +1304,11 @@ export const NewTowers = {
       const cand = this.enemies.filter((o) => !o.dead && o !== e && !(o.curseUntil > this.now));
       if (cand.length) this.ntCurse(cand[Math.floor(Math.random() * cand.length)], e.curser);
     }
-    // Midas verdadero: un zombi dorado contagia el oro a los cercanos al morir
-    if (e.goldUntil > this.now) {
-      const m = this.towers.find((x) => x.type === 'midas' && x.ups.A >= 4);
-      if (m) for (const o of this.enemiesNear(e.x, e.y, 90)) if (!(o.goldUntil > this.now)) this.ntGild(o, m);
-    }
     // Cofre del tirano: el último zombi de la oleada
     if (this.waveRunning && !this.queue.length && !this.enemies.some((x) => !x.dead && x !== e)) {
       for (const t of this.towers) {
         if (t.type === 'midas' && t.ups.C >= 4) {
-          const v = 10 * this.waveNo;
+          const v = 15 * this.waveNo;
           this.supplies += v;
           t.goldEarned = (t.goldEarned || 0) + v;
           this.floatText(e.x, e.y - 40, `🎁 Cofre +${v}`, '#ffd700');
@@ -1306,7 +1322,7 @@ export const NewTowers = {
     // Diezmo de caridad (Monje B2): al empezar la ronda, +10 suministros por cada héroe en el mapa
     for (const t of this.towers) {
       if (t.type === 'monje' && t.ups.B >= 2) {
-        const v = 10 * this.towers.length;
+        const v = 15 * this.towers.length;
         this.supplies += v;
         this.floatText(t.x, t.y - 44, `+${v} 🛠 diezmo`, '#fff59d');
       }
@@ -1320,12 +1336,13 @@ export const NewTowers = {
   ntOnWaveEnd() {
     this.allies.forEach((a) => a.kind === 'ent' && (a.life = 0)); // el árbol ancestral dura una oleada
     for (const t of this.towers) {
-      if (t.type === 'monje' && t.ups.B >= 3 && !this.leakedWave) {
-        this.lives += 2;
+      if (t.type === 'monje' && t.ups.B >= 1 && !this.leakedWave) {
+        this.lives += 2; // Misericordia
         this.floatText(t.x, t.y - 44, '❤ +2', '#ff8a80');
       }
+      if (t.type === 'monje' && t.ups.B >= 3 && !this.leakedWave) this.grantFreeHero(t); // Bendición celestial
       if (t.type === 'midas' && t.ups.B >= 3) {
-        const v = Math.min(100, Math.floor((t.vault || 0) * 0.1)); // Interés: +10% de lo que hay sin recaudar (máx. +100)
+        const v = Math.min(100, Math.floor((t.vault || 0) * 0.2)); // Interés: +20% de lo que hay sin recaudar (máx. +100)
         if (v > 0) {
           t.vault += v;
           this.floatText(t.x, t.y - 44, `+${v} 🛠 interés`, '#ffd700');
@@ -1337,7 +1354,7 @@ export const NewTowers = {
   // pacto de sangre (cada fotograma, por zombi)
   ntEnemyTick(e, dt) {
     if (e.rootUntil > this.now && e.rootSrc && this.towers.includes(e.rootSrc) && e.rootSrc.ups.A >= 2) {
-      this.damage(e, 10 * dt * this.tierBoost(e.rootSrc) * (e.rootSrc.auraDmg || 1), { dot: true, src: e.rootSrc }); // Espinas
+      this.damage(e, 30 * dt * this.tierBoost(e.rootSrc) * (e.rootSrc.auraDmg || 1), { dot: true, src: e.rootSrc }); // Espinas
     }
   },
 
@@ -1487,6 +1504,19 @@ export const NewTowers = {
         a.lineStyle(4, 0xffd700, 1);
         a.strokeCircle(t.x, t.y + 6, 38);
       }
+      // Fuego orbital del Mago: 3 bolas de fuego girando
+      if (t.type === 'mago' && t.ups.B >= 3) {
+        for (let i = 0; i < 3; i++) {
+          const ang = (t.orbAng || 0) + (i * Math.PI * 2) / 3;
+          const fx = t.x + Math.cos(ang) * 62, fy = t.y + Math.sin(ang) * 62;
+          a.fillStyle(0xff6d00, 0.35);
+          a.fillCircle(fx, fy, 13);
+          a.fillStyle(0xff9100, 1);
+          a.fillCircle(fx, fy, 8);
+          a.fillStyle(0xfff59d, 1);
+          a.fillCircle(fx - 2, fy - 2, 3.5);
+        }
+      }
       // contador de almas del Nigromante
       if (t.type === 'nigromante' && t.ups.C >= 1) {
         if (!t.soulTxt) t.soulTxt = this.add.text(t.x, t.y - 52, '', { fontFamily: 'Nunito, sans-serif', fontSize: '15px', color: '#e1bee7', fontStyle: 'bold', stroke: '#1a0026', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
@@ -1556,6 +1586,21 @@ export const NewTowers = {
         a.lineTo(p.x - gc * 8 + gs * 5, p.y - gs * 8 - gc * 5);
         a.closePath();
         a.fillPath();
+      } else if (p.kind === 'slash') {
+        // media luna blanca y roja perpendicular a la dirección
+        const ca = Math.cos(p.ang), sa = Math.sin(p.ang);
+        for (const [w, col, al, off] of [[10, 0xd50000, 0.35, -6], [5, 0xffffff, 0.95, 0]]) {
+          a.lineStyle(w, col, al);
+          a.beginPath();
+          for (let k = -6; k <= 6; k++) {
+            const s2 = k / 6;
+            const px = p.x + ca * (off - 14 * s2 * s2) - sa * s2 * 30;
+            const py = p.y + sa * (off - 14 * s2 * s2) + ca * s2 * 30;
+            if (k === -6) a.moveTo(px, py);
+            else a.lineTo(px, py);
+          }
+          a.strokePath();
+        }
       } else if (p.kind === 'scrap') {
         // trozo de chatarra que gira
         const c = Math.cos(p.spin) * 6, s2 = Math.sin(p.spin) * 6;
@@ -1619,7 +1664,7 @@ export const NewTowers = {
       } else if (f.kind === 'darkbeam') {
         const ex = f.x + Math.cos(f.ang) * f.len, ey = f.y + Math.sin(f.ang) * f.len;
         for (const [w, col, al] of [[22, 0x4a148c, 0.35], [12, 0x7b1fa2, 0.8], [4, 0xe1bee7, 1]]) {
-          a.lineStyle(w * (0.6 + 0.4 * k), col, al * k);
+          a.lineStyle(w * (f.grow || 1) * (0.6 + 0.4 * k), col, al * k);
           a.lineBetween(f.x, f.y, ex, ey);
         }
       } else if (f.kind === 'column') {

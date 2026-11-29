@@ -16,7 +16,7 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Pica larga',
         tiers: [
-          { name: 'Asta reforzada', desc: '+20% de rango', cost: 35 },
+          { name: 'Asta reforzada', desc: '+30% de rango y +15% de probabilidad de crítico', cost: 35 },
           { name: 'Clavar lanza', desc: 'Ancla al primer zombi 3 s (jefes 1 s). Máx. 4 veces por zombi', cost: 60 },
           { name: 'Empalamiento', desc: 'Los anclados reciben +40% de daño de todos los héroes 4 s', cost: 200 },
           { name: 'Muro de picas', desc: 'Cada 10 s clava picas en el camino: -40% velocidad y daño 6 s', cost: 400 },
@@ -27,7 +27,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Jabalinas', desc: 'La lanza llega el doble de lejos (mismo rango)', cost: 60 },
           { name: 'Lanza recuperable', desc: 'La jabalina vuelve y golpea una segunda vez a los que atraviesa', cost: 90 },
-          { name: 'Abanico', desc: 'Cada 4º lanzamiento: 5 jabalinas en abanico', cost: 200 },
+          { name: 'Abanico', desc: 'Cada 3er lanzamiento: 5 jabalinas en abanico', cost: 200 },
           { name: 'Ataque fantasma', desc: 'ACTIVA: 6 lanzas fantasma que rebotan 5 veces en los bordes (28 s)', cost: 600 },
         ],
       },
@@ -37,7 +37,7 @@ export const EXTRA_TOWERS = {
           { name: 'Punta de acero', desc: '+40% de daño al zombi que va en cabeza', cost: 35 },
           { name: 'Duelo', desc: 'El zombi con más vida a tiro recibe x1,5 de su daño', cost: 60 },
           { name: 'Impulso', desc: 'Cada baja: el siguiente golpe hace x3 y llega más lejos (combo máx. x3)', cost: 200 },
-          { name: 'Lanza del rey', desc: 'x3 a enemigos con armadura, jefes y minijefes', cost: 430 },
+          { name: 'Lanza del rey', desc: 'Ignora el 50% de la resistencia de los enemigos', cost: 430 },
         ],
       },
     },
@@ -57,24 +57,24 @@ export const EXTRA_TOWERS = {
         name: 'Bendiciones',
         tiers: [
           { name: 'Aura de fervor', desc: 'Los héroes cercanos disparan un 10% más rápido', cost: 50 },
-          { name: 'Corona de luz', desc: 'El aura también da +10% de daño', cost: 65 },
-          { name: 'Santuario', desc: 'Zombis dentro del aura: -15% de velocidad', cost: 200 },
-          { name: 'Juicio divino', desc: 'Cada 30 s: columna de luz sobre los 5 zombis con más vida y los marca (automático)', cost: 500 },
+          { name: 'Corona de luz', desc: 'El aura también da +20% de daño', cost: 65 },
+          { name: 'Santuario', desc: 'Zombis dentro del aura: -15% de velocidad. El aura es un 15% más grande', cost: 200 },
+          { name: 'Juicio divino', desc: 'Cada 15 s: columna de luz sobre los 5 zombis con más vida y los marca (automático)', cost: 500 },
         ],
       },
       B: {
         name: 'Milagros',
         tiers: [
-          { name: 'Castigo', desc: '+50% de daño a zombis ya dañados', cost: 40 },
-          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +10 suministros por cada héroe', cost: 80 },
-          { name: 'Misericordia', desc: 'Oleada superada sin fugas: +2 vidas', cost: 220 },
-          { name: 'Ascensión', desc: 'ACTIVA: el héroe más cercano asciende 10 s: x2 de daño y de cadencia, un 10% más grande (50 s)', cost: 475 },
+          { name: 'Misericordia', desc: 'Oleada superada sin fugas: +2 vidas', cost: 40 },
+          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +15 suministros por cada héroe', cost: 80 },
+          { name: 'Bendición celestial', desc: 'Oleada superada sin fugas: +1 héroe gratis aleatorio', cost: 220 },
+          { name: 'Ascensión', desc: 'ACTIVA: el héroe más cercano asciende 15 s: x2 de daño y de cadencia (50 s)', cost: 475 },
         ],
       },
       C: {
         name: 'Exorcista',
         tiers: [
-          { name: 'Palabra de silencio', desc: 'Cada 4 s aturde 0,5 s al zombi más cercano', cost: 35 },
+          { name: 'Palabra de silencio', desc: 'Cada 2 s aturde 0,5 s al zombi más cercano', cost: 35 },
           { name: 'Rezo', desc: 'El aturdimiento dura 2 s', cost: 90 },
           { name: 'Exorcismo', desc: 'Los zombis con menos del 15% de vida en su rango se desintegran y explotan en luz', cost: 220 },
           { name: 'Plaga bendita', desc: 'Al aturdir a un enemigo, aturde también hasta 3 enemigos cercanos', cost: 700 },
@@ -97,7 +97,7 @@ export const EXTRA_TOWERS = {
         name: 'Trampero',
         tiers: [
           { name: 'Cepos', desc: 'Hasta 3 cepos en el camino: aturden 3 s (recarga 10 s)', cost: 30 },
-          { name: 'Minas', desc: 'Coloca 3 minas en el camino; al explotar, las repone a los 6 s', cost: 55 },
+          { name: 'Minas', desc: 'Coloca 3 minas en el camino; al explotar, las repone a los 4 s', cost: 55 },
           { name: 'Campo minado', desc: 'Hasta 6 cepos, que se recolocan solos 10 s después de activarse', cost: 180 },
           { name: 'Detonación en cadena', desc: 'Una mina al explotar lanza una detonación en cruz (x1,5)', cost: 385 },
         ],
@@ -176,10 +176,10 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Toque dorado',
         tiers: [
-          { name: 'Toque', desc: 'Cada 5 s vuelve dorado a un zombi (+30% de suministros)', cost: 55 },
+          { name: 'Toque', desc: 'Cada 5 s vuelve dorado a un zombi (+50% de suministros)', cost: 55 },
           { name: 'Frágil como el oro', desc: 'Los dorados pierden un 20% de su armadura', cost: 90 },
           { name: 'Estatua', desc: 'Toque también afecta a minijefes: los aturde 5 s', cost: 300 },
-          { name: 'Midas verdadero', desc: 'Un zombi dorado contagia el oro a los cercanos al morir', cost: 645 },
+          { name: 'Midas verdadero', desc: 'Los zombis dorados dan un 20% más de oro y suministros (máx. 3 acumulaciones)', cost: 645 },
         ],
       },
       B: {
@@ -187,7 +187,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Tributo', desc: 'Las mejoras de los héroes cercanos cuestan un 10% menos (no acumulable)', cost: 55 },
           { name: 'Recaudador', desc: 'Guarda 1 suministro por baja en su alcance, en su inventario. Se recauda con el botón de su panel', cost: 90 },
-          { name: 'Interés', desc: 'Al acabar cada oleada: +10% de lo que tiene sin recaudar (máx. +100), se suma a su inventario', cost: 370 },
+          { name: 'Interés', desc: 'Al acabar cada oleada: +20% de lo que tiene sin recaudar (máx. +100), se suma a su inventario', cost: 370 },
           { name: 'Fiebre del oro', desc: 'ACTIVA: 8 s todos los zombis dan x2 suministros (40 s)', cost: 645 },
         ],
       },
@@ -197,7 +197,7 @@ export const EXTRA_TOWERS = {
           { name: 'Moneda lanzada', desc: 'Lanza monedas que dañan y vuelven a él', cost: 55 },
           { name: 'Moneda de la suerte', desc: 'Ahora lanza dos monedas en vez de una', cost: 90 },
           { name: 'Inversión armamentística', desc: 'Por cada 100 suministros gastados en mejoras de héroes cercanos: +10% de daño (máx. +200%)', cost: 460 },
-          { name: 'Cofre del tirano', desc: 'El último zombi de cada oleada suelta un cofre de 10 x nº de oleada', cost: 645 },
+          { name: 'Cofre del tirano', desc: 'El último zombi de cada oleada suelta un cofre de 15 x nº de oleada', cost: 645 },
         ],
       },
     },
@@ -216,7 +216,7 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Levantar muertos',
         tiers: [
-          { name: 'Resurrección', desc: '20% de los zombis que mueren en su radio se levantan 10 s y atacan a los suyos (máx. 5 esbirros)', cost: 45 },
+          { name: 'Resurrección', desc: '35% de los zombis que mueren en su radio se levantan 10 s y atacan a los suyos (máx. 5 esbirros)', cost: 45 },
           { name: 'Inestables', desc: 'Los esbirros duran +5 s y al acabar explotan haciendo 300 de daño', cost: 80 },
           { name: 'Horda', desc: 'Hasta 10 esbirros a la vez', cost: 260 },
           { name: 'Señor de los muertos', desc: 'Si cae un jefe o minijefe cerca, se levanta 12 s como gigante aliado que cada 3 s golpea a un enemigo cercano (200 de daño)', cost: 560 },
@@ -225,9 +225,9 @@ export const EXTRA_TOWERS = {
       B: {
         name: 'Maldiciones',
         tiers: [
-          { name: 'Maldición de debilidad', desc: 'Maldice a un enemigo tras atacarlo 3 veces. El maldito recibe un 10% más de daño', cost: 45 },
+          { name: 'Maldición de debilidad', desc: 'Maldice a un enemigo tras atacarlo 2 veces. El maldito recibe un 10% más de daño', cost: 45 },
           { name: 'Contagio', desc: 'Al morir el maldito, la maldición salta a otro zombi aleatorio', cost: 80 },
-          { name: 'Pacto de sangre', desc: 'Los malditos pierden un 3% de su vida máxima cada vez que un nigromante los ataca', cost: 260 },
+          { name: 'Pacto de sangre', desc: 'Los malditos pierden un 3% de su vida máxima cada vez que un nigromante los ataca (máx. 300 a jefes y minijefes)', cost: 260 },
           { name: 'Apocalipsis', desc: 'ACTIVA: todos los malditos explotan: 30% de su vida máxima en área (35 s)', cost: 560 },
         ],
       },
@@ -237,7 +237,7 @@ export const EXTRA_TOWERS = {
           { name: 'Vínculo de almas', desc: 'Cada baja cerca le carga un alma (contador encima). Cada nigromante con esto da 1 alma global (máx. 40)', cost: 45 },
           { name: 'Poder de las almas', desc: 'Cada alma da +10% de daño a nigromantes y a sus invocaciones', cost: 80 },
           { name: 'Rayo de almas', desc: 'Con 5 almas o más ataca con un rayo de energía oscura que atraviesa a todos los de su línea de ataque (x3 de daño)', cost: 260 },
-          { name: 'Tormenta de almas', desc: 'Con 20 almas, enjambre que persigue a 6 zombis (sustituye al rayo)', cost: 560 },
+          { name: 'Tormenta de almas', desc: 'El Rayo de almas gana +10% de daño por cada alma a partir de la 5ª, y más longitud y grosor con cada una. Máx. 20 almas', cost: 560 },
         ],
       },
     },
@@ -265,7 +265,7 @@ export const EXTRA_TOWERS = {
       B: {
         name: 'Bestias',
         tiers: [
-          { name: 'Lobo', desc: 'Un lobo recorre el camino y muerde a los zombis 8 s', cost: 30 },
+          { name: 'Lobo', desc: 'Un lobo recorre el camino y muerde a los zombis 12 s', cost: 30 },
           { name: 'Manada', desc: 'Dos lobos a la vez', cost: 65 },
           { name: 'Aullido', desc: 'Mientras haya lobos, los héroes cercanos disparan un 15% más rápido', cost: 220 },
           { name: 'Polillas', desc: 'ACTIVA: un enjambre de 8 polillas ataca dando vueltas, sin trayectoria recta ni estable (28 s)', cost: 475 },
@@ -274,7 +274,7 @@ export const EXTRA_TOWERS = {
       C: {
         name: 'Astillas',
         tiers: [
-          { name: 'Astilla afilada', desc: 'Cada 3 disparos lanza una astilla afilada (x2 de daño)', cost: 40 },
+          { name: 'Astilla afilada', desc: 'Cada 3 disparos lanza una astilla afilada (x3 de daño)', cost: 40 },
           { name: 'Punto débil', desc: '+50% de probabilidad de crítico de la astilla', cost: 110 },
           { name: 'Entrenamiento místico', desc: 'La astilla afilada pasa a ser su ataque normal', cost: 220 },
           { name: 'Foco arcano', desc: 'Cuando un minijefe entra en su alcance, su ataque gana +3 proyectiles', cost: 475 },

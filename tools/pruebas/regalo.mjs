@@ -1,0 +1,20 @@
+// Comprueba el regalo único de 2 lingotes (bandera de un solo uso) y su aviso en el menú.
+import puppeteer from 'puppeteer-core';
+const errors = [];
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'], defaultViewport: { width: 1280, height: 720 } });
+const p = await b.newPage();
+p.on('pageerror', (e) => errors.push(e.message));
+const w = (ms) => new Promise((r) => setTimeout(r, ms));
+await p.goto('http://localhost:5199/?dev', { waitUntil: 'load' });
+await p.evaluate(() => localStorage.setItem('zmcd_save_v4', JSON.stringify({ coins: 40, brains: 1, ingots: 1, nodes: { root: true }, cleared: { 1: true }, stars: {}, team: [] })));
+const get = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('zmcd_save_v4')); return { ingots: s.ingots, flag: s.giftIngots, msg: s.ingotGiftMsg }; });
+await p.reload({ waitUntil: 'load' }); await w(4500);
+await p.evaluate(() => { __game.scene.stop(__game.scene.getScenes(true)[0].scene.key); __game.scene.start('Menu'); }); await w(1500);
+console.log('1ª conexión', JSON.stringify(await get()));
+await p.screenshot({ path: 'regalo_lingotes.png' });
+await p.mouse.click(540, 420); await w(500);
+console.log('tras aceptar', JSON.stringify(await get()));
+await p.reload({ waitUntil: 'load' }); await w(4500);
+console.log('2ª conexión (no se repite)', JSON.stringify(await get()));
+console.log('errores', JSON.stringify(errors));
+await b.close();

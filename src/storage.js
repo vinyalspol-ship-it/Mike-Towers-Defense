@@ -3,6 +3,7 @@
 const KEY = 'zmcd_save_v4';
 const OLD_KEYS = ['zmcd_save_v3', 'zmcd_save_v2', 'zmcd_save_v1'];
 export const GIFT_COINS = 50; // regalo por el reinicio del progreso
+export const GIFT_INGOTS = 2; // regalo único de lingotes de oro (29/11/2026), con bandera de un solo uso en el guardado
 // Personajes gratuitos: siempre desbloqueados
 const FREE = ['char_bar', 'char_elf'];
 
@@ -45,6 +46,12 @@ export function load() {
     state.giftMsg = true; // el menú lo avisa una vez
     save();
   }
+  if (!state.giftIngots) {
+    state.giftIngots = true; // bandera de un solo uso
+    state.ingots = (state.ingots || 0) + GIFT_INGOTS;
+    state.ingotGiftMsg = true; // el menú lo avisa una vez
+    save();
+  }
   return state;
 }
 
@@ -57,7 +64,7 @@ export function save() {
 }
 
 export function reset() {
-  state = withFree(DEFAULT());
+  state = withFree({ ...DEFAULT(), giftIngots: true }); // el regalo único no se repite
   save();
   return state;
 }

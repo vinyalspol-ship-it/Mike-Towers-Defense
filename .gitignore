@@ -5,3 +5,8 @@ recursos-originales/
 recursos-ia/
 Diseños IA/
 *.pdf
+
+# salidas de las herramientas de prueba y de documentos
+tools/pruebas/*.png
+tools/pruebas/*.json
+tools/documentos/out/
