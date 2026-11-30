@@ -816,7 +816,12 @@ export default class GameScene extends Phaser.Scene {
       if (!slotPress) this.cancelPlacing();
       return;
     }
-    if (p.y < MAP_Y || p.y >= PANEL_Y) {
+    if (p.y >= PANEL_Y) {
+      // tocar la parte de abajo (el panel) nunca quita la selección: así no se cierra el panel de mejoras mientras se compra
+      this.cancelPlacing();
+      return;
+    }
+    if (p.y < MAP_Y) {
       this.cancelPlacing();
       if (this.selection) {
         this.selection = null;
