@@ -327,6 +327,36 @@ set('druida', 'B', 0, 'Cada 14 s, si no tiene lobo, suelta un lobo durante 12 s:
 set('druida', 'B', 2, 'Mientras haya lobos suyos en el mapa, los héroes a menos de 150 atacan un 15% más rápido. El efecto no se acumula.');
 set('druida', 'B', 3, 'Habilidad activa, recarga 28 s. 5 polillas vuelan 12 s en espirales hacia los zombis más cercanos y les hacen 22 de daño cada 0,35 s.');
 
+// ---- Update de balance del usuario (30/11/2026, tarde)
+BASE.elfo = BASE.elfo.replace('Daño 12 por flecha', 'Daño 14 por flecha');
+BASE.lancero = BASE.lancero.replace('hace 80 de daño', 'hace 90 de daño');
+BASE.ingeniero = BASE.ingeniero.replace('1,1 s: 20 de daño', '1,1 s: 25 de daño');
+BASE.asedio = 'Lanza una roca cada 4 s a un zombi entre 85 y 340 de distancia (no puede atacar lo que está a menos de 85). La roca tarda 0,9 s en caer y explota en un radio de 40 con 400 de daño.';
+BASE.midas = 'Rayo dorado cada 2 s: 35 de daño (ignora resistencias) a un zombi a 175 de distancia como máximo. Su papel es la economía.';
+BASE.druida = BASE.druida.replace('24 de daño', '29 de daño');
+set('elfo', 'A', 1, 'Cuenta los zombis que hay dentro de su alcance al disparar: +10% de daño por cada uno, hasta x3 como máximo (20 zombis).');
+set('elfo', 'A', 3, 'x5 de daño a los zombis que tienen menos del 35% de su vida máxima.');
+set('alquimista', 'B', 1, 'Cuenta las pociones: cada 3ª poción (tras 2 ataques) es dorada. Los zombis que pasan por su zona se vuelven dorados 6 s (+50% de suministros al morir, no acumulable).');
+set('alquimista', 'C', 3, 'El veneno hace x5: 55 de daño por segundo durante 10 s. El veneno pasa a ralentizar un 15% (se acumula con otros efectos de ralentización).');
+set('lancero', 'A', 1, 'La estocada ancla al primer zombi que atraviesa: lo inmoviliza 3 s (jefes 2 s; minijefes e inmunes, no). Como mucho 4 veces por zombi.');
+set('lancero', 'A', 3, 'Los zombis anclados pasan el doble de tiempo inmovilizados: 6 s (jefes 4 s).');
+set('lancero', 'B', 2, 'Cada 2º lanzamiento son 5 lanzas en abanico (separadas unos 14 grados).');
+M.lancero.B[3] = M.lancero.B[3].replace('6 lanzas fantasma', '8 lanzas fantasma');
+set('ingeniero', 'A', 0, 'Coloca un cepo cada 10 s en un punto del camino a menos de 190 del Ingeniero, hasta 3. El primer zombi de tierra que lo pisa queda aturdido 3 s (1 s si es un jefe o un minijefe) y el cepo desaparece.');
+set('ingeniero', 'B', 2, 'Cada torreta gana un efecto: la de abajo dispara 3 virotes (al 80% del daño); la izquierda lanza un cepo que aturde 5 s (dispara cada 3 s); la derecha prende fuego 4 s (8 de daño de fuego por segundo). Duplica el daño de las torretas.');
+M.ingeniero.C[3] = M.ingeniero.C[3].replace('(45 de daño', '(90 de daño');
+set('asedio', 'A', 0, 'Radio de explosión x1,4: de 40 a unos 56.');
+set('asedio', 'B', 3, 'Habilidad activa, recarga 30 s. Lanza 10 rocas rápidas (una cada 0,5 s, unos 5 s) sobre los 4 zombis más adelantados, cada una con x1,5 de daño.');
+set('asedio', 'C', 1, 'Apunta a donde estará el zombi cuando caiga la roca (según su velocidad), así que no falla contra los rápidos. Además, +10% de probabilidad de crítico (x2 de daño).');
+set('midas', 'A', 0, 'Cada 3 s vuelve dorado a un zombi de su alcance que no lo sea (no minijefes). Dorado: da +50% de suministros al morir; dura 10 minutos (en la práctica, el resto de la partida).');
+set('midas', 'A', 1, 'Los zombis dorados reciben +30% de daño de todos los héroes.');
+set('midas', 'B', 0, 'Las mejoras de los héroes a menos de 150 del Rey Midas cuestan un 15% menos. No se acumula con otro Rey Midas.');
+set('druida', 'A', 1, 'Los zombis inmovilizados por las raíces reciben 50 de daño por segundo mientras dura (más con las mejoras de nivel 3 y 4).');
+set('druida', 'A', 2, 'Cada raíz deja un arbusto durante 8 s en el sitio: los zombis a menos de 40 van un 30% más lentos.');
+set('druida', 'B', 1, 'Suelta 3 lobos a la vez.');
+set('druida', 'B', 3, 'Habilidad activa, recarga 28 s. 5 polillas vuelan 12 s en espirales hacia los zombis más cercanos y les hacen 30 de daño cada 0,35 s.');
+set('druida', 'C', 1, 'Las astillas tienen un 50% de probabilidad de crítico (x2 más) y ignoran un 40% de la armadura (de la resistencia del zombi al daño de la astilla).');
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, b) => `<td>${b ? '<b>' : ''}${esc(c)}${b ? '</b>' : ''}</td>`;
 const table = (head, rows) => `<table border="1" cellpadding="5" style="border-collapse:collapse"><tr>${head.map((h) => cell(h, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => cell(c)).join('')}</tr>`).join('')}</table>`;

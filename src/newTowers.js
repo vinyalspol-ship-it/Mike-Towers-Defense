@@ -17,14 +17,15 @@ export const NewTowers = {
     const o = {};
     switch (t.type) {
       case 'lancero':
-        o.dmg = 80;
+        o.dmg = 90;
         o.interval = 2.4;
         o.range = 135 * (A >= 1 ? 1.3 : 1); // Asta reforzada: +30% de rango
         o.crit = A >= 1 ? 0.15 : 0; // y +15% de crítico (x2)
         o.reach = o.range * (B >= 1 ? 2 : 1); // Jabalinas: llega el doble de lejos con el mismo rango
         o.anchor = A >= 2;
         o.mark = A >= 3;
-        o.wall = A >= 4;
+        o.wall = false; // (Muro de picas sustituido por Temor)
+        o.fear = A >= 4; // Temor: los anclados pasan el doble de tiempo aturdidos
         o.recover = B >= 2;
         o.fan = B >= 3;
         o.steel = C >= 1;
@@ -51,7 +52,7 @@ export const NewTowers = {
         o.plague = C >= 4;
         break;
       case 'ingeniero':
-        o.dmg = 20;
+        o.dmg = 25;
         o.interval = 1.1;
         o.range = 140;
         o.traps = A >= 1 ? (A >= 3 ? 6 : 3) : 0; // cepos (aturden 5 s)
@@ -66,11 +67,12 @@ export const NewTowers = {
         o.golem = C >= 4;
         break;
       case 'asedio':
-        o.dmg = 120 * (A >= 1 ? 1.4 : 1);
-        o.interval = 2.8;
+        o.dmg = 400;
+        o.interval = 4;
         o.range = 340 * (C >= 1 ? 1.25 : 1);
         o.minR = 85;
-        o.blast = 50;
+        o.blast = 40 * (A >= 1 ? 1.4 : 1); // Munición pesada: +40% de radio de explosión
+        o.crit = C >= 2 ? 0.1 : 0; // Tiro anticipado: +10% de probabilidad de crítico (x2)
         o.bounce1 = A >= 2;
         o.frag = A >= 3;
         o.triple = A >= 4; // Triple-cañón
@@ -82,14 +84,14 @@ export const NewTowers = {
         o.grace = C >= 4;
         break;
       case 'midas':
-        o.dmg = C >= 1 ? 14 : 5;
-        o.interval = C >= 1 ? 1.5 : 1.4;
+        o.dmg = C >= 1 ? 14 : 35;
+        o.interval = C >= 1 ? 1.5 : 2;
         o.range = 175;
         o.touch = A >= 1;
         o.fragile = A >= 2;
         o.statue = A >= 3;
         o.trueMidas = A >= 4;
-        o.tribute = B >= 1; // Tributo: mejoras cercanas -10%
+        o.tribute = B >= 1; // Tributo: mejoras cercanas -15%
         o.collect = B >= 2; // Recaudador: inventario propio
         o.interest = B >= 3;
         o.coin = C >= 1;
@@ -115,14 +117,14 @@ export const NewTowers = {
         o.soulMax = C >= 4 ? 20 : 10;
         break;
       case 'druida':
-        o.dmg = 24;
+        o.dmg = 29;
         o.interval = 1.0;
         o.range = 170;
         o.roots = A >= 1;
         o.thorns = A >= 2;
         o.grove = A >= 3;
         o.ent = A >= 4;
-        o.wolves = B >= 1 ? (B >= 2 ? 2 : 1) : 0;
+        o.wolves = B >= 1 ? (B >= 2 ? 3 : 1) : 0;
         o.howl = B >= 3;
         o.splinter = C >= 1;
         o.weak = C >= 2;
@@ -158,7 +160,7 @@ export const NewTowers = {
     e.goldUntil = this.now + 600;
     e.goldBy = m; // para el contador de oro recaudado del Rey Midas
     e.goldMult = 1.5; // dorado: +50% de suministros
-    if (s.fragile) this.ntShred(e, 600, 0.2);
+    if (s.fragile) this.ntShred(e, 600, 0.3); // Frágil como el oro: los dorados pierden un 30% de armadura
     if (s.statue && e.def.mini) this.ntImmobilize(e, 5, 5, true); // Estatua: el toque aturde 5 s a los minijefes
   },
 
@@ -367,7 +369,7 @@ export const NewTowers = {
       case 'midas':
         if (s.touch) {
           t.touchT = (t.touchT || 0) + dt;
-          if (t.touchT >= 5) {
+          if (t.touchT >= 3) {
             const list = this.targetsIn(t, s.range).filter((e) => !(e.goldUntil > this.now) && (!e.def.mini || s.statue));
             if (list.length) {
               t.touchT = 0;
@@ -413,7 +415,7 @@ export const NewTowers = {
       t.bushes = t.bushes.filter((b) => b.until > this.now);
       for (const e of this.enemies) {
         if (e.dead) continue;
-        if (t.bushes.some((b) => D(b.x, b.y, e.x, e.y) <= 40)) this.applySlow(e, 0.25, 0.3);
+        if (t.bushes.some((b) => D(b.x, b.y, e.x, e.y) <= 40)) this.applySlow(e, 0.3, 0.3);
       }
     }
     // lobos: cada 16 s sale un lobo (dos con Manada) que dura 8 s
@@ -515,7 +517,7 @@ export const NewTowers = {
     t.combo = 0;
     const reach = s.reach * (1 + 0.2 * combo);
     const mul = combo > 0 ? 3 : 1;
-    const fan = s.fan && t.throws % 3 === 0; // Abanico: cada 3er lanzamiento
+    const fan = s.fan && t.throws % 2 === 0; // Abanico: cada 2º lanzamiento
     const angles = fan ? [-0.5, -0.25, 0, 0.25, 0.5].map((d) => ang + d) : [ang];
     // el zombi con más vida a tiro (Duelo)
     let duel = null;
@@ -559,7 +561,7 @@ export const NewTowers = {
       this.damage(e, d, { src: t, resHalf: s.king }); // Lanza del rey: ignora el 50% de la resistencia
       // Clavar lanza: ancla al primero que atraviesa (máx. 4 veces por zombi)
       if (s.anchor && o.anchor && i === 0 && !e.dead && (e.anchors || 0) < 4) {
-        if (this.ntImmobilize(e, 3, 1)) {
+        if (s.fear ? this.ntImmobilize(e, 6, 4) : this.ntImmobilize(e, 3, 2)) { // Temor: el doble de tiempo (jefes 2 s, o 4 s con Temor)
           e.anchors = (e.anchors || 0) + 1;
           if (s.mark) this.ntMark(e, 4, 1.4); // Empalamiento
         }
@@ -600,7 +602,7 @@ export const NewTowers = {
       y: t.y,
       t: 0,
       dur: flight,
-      dmg: o.dmg,
+      dmg: o.dmg * (s.crit && Math.random() < s.crit ? 2 : 1),
       blast: s.blast * (o.barrel ? 2 : 1),
       frag: o.frag,
       grace: o.grace,
@@ -667,7 +669,7 @@ export const NewTowers = {
       const fire = () => {
         if (!this.towers.includes(t) || tg.dead) return;
         this.effects.push({ kind: 'bolt', x: t.x, y: t.y - 10, x2: tg.x, y2: tg.y, life: 0.2, max: 0.2, color: col });
-        this.damage(tg, d, { src: t });
+        this.damage(tg, d, { src: t, resPct: sharp && s.weak ? 0.6 : 1 }); // Punto débil: las astillas ignoran el 40% de la armadura
       };
       if (i === 0) fire();
       else this.timers.push({ t: 0.07 * i, fn: fire });
@@ -759,7 +761,7 @@ export const NewTowers = {
         tr.armed = false;
         tr.rearm = 10;
         tr.used = true;
-        this.ntImmobilize(e, 3, 1);
+        this.ntImmobilize(e, 3, 1, true); // 1 s a jefes y minijefes
         this.addRing(tr.x, tr.y, 26, 0xbdbdbd, 0.4);
       }
       if (!s.rearm) t.trapList = t.trapList.filter((tr) => !tr.used);
@@ -800,7 +802,7 @@ export const NewTowers = {
     if (s.turrets) {
       t.turretCd = t.turretCd || [0, 0, 0];
       t.turretAng = t.turretAng || [-Math.PI / 2, Math.PI, 0];
-      const dmg = 22 * this.tierBoost(t) * (t.auraDmg || 1) * k;
+      const dmg = 22 * (s.turretFx ? 2 : 1) * this.tierBoost(t) * (t.auraDmg || 1) * k; // Torretas especiales: daño x2
       for (let i = 0; i < s.turrets; i++) {
         t.turretCd[i] -= dt;
         if (t.turretCd[i] > 0) continue;
@@ -887,7 +889,7 @@ export const NewTowers = {
           if (list.length) {
             a.cd = 1.2 / k;
             this.ntGolemAttack(a, list[0]);
-            this.projectiles.push({ kind: 'scrap', x: a.x, y: a.y - 24, target: list[0], lx: list[0].x, ly: list[0].y, dmg: 45 * this.tierBoost(o) * (o.auraDmg || 1), src: o, spin: 0 });
+            this.projectiles.push({ kind: 'scrap', x: a.x, y: a.y - 24, target: list[0], lx: list[0].x, ly: list[0].y, dmg: 90 * this.tierBoost(o) * (o.auraDmg || 1), src: o, spin: 0 });
           }
         }
       } else if (a.kind === 'wolf') {
@@ -946,7 +948,7 @@ export const NewTowers = {
         a.cd -= dt;
         if (a.cd <= 0 && tg && bd <= 22 + tg.def.size * 0.3) {
           a.cd = 0.35;
-          this.damage(tg, 22 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
+          this.damage(tg, 30 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
         }
       } else if (a.kind === 'ent') {
         const o = a.owner;
@@ -1178,8 +1180,8 @@ export const NewTowers = {
         if (!live.length) return false;
         const lead = live.reduce((b, e) => (e.dist > b.dist ? e : b), live[0]);
         const base = Math.atan2(lead.y - t.y, lead.x - t.x);
-        for (let i = 0; i < 6; i++) {
-          const a = base + (i - 2.5) * 0.3;
+        for (let i = 0; i < 8; i++) {
+          const a = base + (i - 3.5) * 0.3;
           this.projectiles.push({ kind: 'ghost', x: t.x, y: t.y - 6, ang: a, speed: 520, bounces: 5, life: 9, dmg: s.dmg * 2.5, hitAt: new Map(), src: t });
         }
         this.addRing(t.x, t.y, 60, 0x90caf9, 0.5);
@@ -1210,9 +1212,9 @@ export const NewTowers = {
         return true;
       case 'asedio': {
         if (!live.length) return false;
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 10; i++) {
           this.timers.push({
-            t: i * 0.42,
+            t: i * 0.5,
             fn: () => {
               if (!this.towers.includes(t)) return;
               const cand = this.enemies.filter((e) => !e.dead).sort((a, b) => b.dist - a.dist);
@@ -1355,7 +1357,7 @@ export const NewTowers = {
     // Maldición de debilidad: el maldito pierde 3 puntos de armadura (resistencia normal) cada segundo
     if (e.curseUntil > this.now && e.res && e.res.normal > 0) e.res.normal = Math.max(0, e.res.normal - 0.03 * dt);
     if (e.rootUntil > this.now && e.rootSrc && this.towers.includes(e.rootSrc) && e.rootSrc.ups.A >= 2) {
-      this.damage(e, 30 * dt * this.tierBoost(e.rootSrc) * (e.rootSrc.auraDmg || 1), { dot: true, src: e.rootSrc }); // Espinas
+      this.damage(e, 50 * dt * this.tierBoost(e.rootSrc) * (e.rootSrc.auraDmg || 1), { dot: true, src: e.rootSrc }); // Espinas: 50 por segundo
     }
   },
 

@@ -375,8 +375,7 @@ export default class GameScene extends Phaser.Scene {
     // obstáculos grandes (rocas y árboles) en puntos clave de los mapas libres: impiden colocar héroes juntos
     if (this.freeMap) {
       const big = ['rock1', 'rock2', 'rock3', 'rock4', 'tree1', 'tree3'];
-      (this.level.obst || []).forEach(([c, r], i) => {
-        if (this.pathTiles.has(`${c},${r}`)) return;
+      const placeBig = (c, r, i) => {
         const x = c * TILE + TILE / 2;
         const y = MAP_Y + r * TILE + TILE / 2;
         const kind = big[i % big.length];
@@ -387,7 +386,21 @@ export default class GameScene extends Phaser.Scene {
           o.play(kind);
         } else o = this.add.image(x, y + 8, kind).setScale(1.25);
         o.setDepth(9 + y / 1000);
+      };
+      (this.level.obst || []).forEach(([c, r], i) => {
+        if (this.pathTiles.has(`${c},${r}`) || nearPath(c, r, 0)) return;
+        placeBig(c, r, i);
       });
+      // además, rocas y árboles pegados al camino al azar (siempre los mismos en cada nivel): estorban para juntar héroes
+      const orng = new Phaser.Math.RandomDataGenerator(['obst', String(this.levelId)]);
+      let k = 0;
+      for (let c = 0; c < this.cols; c++) {
+        for (let r = 0; r < this.rows; r++) {
+          const key = `${c},${r}`;
+          if (this.pathTiles.has(key) || this.blocked.has(key) || !nearPath(c, r, 1)) continue;
+          if (orng.frac() < 0.2) placeBig(c, r, k++);
+        }
+      }
     }
     // hierba alta de Pol: matas sueltas y pequeños grupos en la hierba (solo decoración: se puede construir encima)
     const tallRng = new Phaser.Math.RandomDataGenerator(['tall', String(this.levelId)]);
@@ -1144,12 +1157,12 @@ export default class GameScene extends Phaser.Scene {
     return { state: 'ok', tier, upg };
   }
 
-  // precio real de una mejora: el Tributo del Rey Midas (camino B) abarata un 10% las mejoras de las defensas cercanas (no acumulable)
+  // precio real de una mejora: el Tributo del Rey Midas (camino B) abarata un 15% las mejoras de los héroes cercanos (no acumulable)
   upgCost(t, upg, tier) {
     // tutorial: las mejoras del Bárbaro cuestan la mitad y la habilidad (nivel 4) es gratis
     if (this.tut && t.type === 'barbaro') return tier === 4 ? 0 : Math.round(upg.cost * 0.5);
     const disc = this.towers.some((m) => m !== t && m.type === 'midas' && m.ups.B >= 1 && dist2(m.x, m.y, t.x, t.y) <= 150);
-    return Math.round(upg.cost * (disc ? 0.9 : 1));
+    return Math.round(upg.cost * (disc ? 0.85 : 1)); // Tributo: -15%
   }
 
   buyUpgrade(t, P) {
@@ -1326,7 +1339,7 @@ export default class GameScene extends Phaser.Scene {
         o.slash = A >= 4; // Tajo fulminante
         break;
       case 'elfo':
-        o.dmg = 12;
+        o.dmg = 14;
         o.interval = 2.0 / (A >= 1 ? 1.35 : 1); // Disparo rápido: +35%
         o.range = 250 * 0.85 * (1 + (B >= 1 ? 0.25 : 0) + (B >= 2 ? 0.4 : 0)); // empieza con un 15% menos de alcance
         o.arrows = 1;
@@ -1353,6 +1366,7 @@ export default class GameScene extends Phaser.Scene {
         o.corrode = C >= 2;
         o.poison = C >= 3;
         o.poisonDps = 11 * (C >= 4 ? 5 : 1); // Ácido sulfúrico: el veneno hace x5
+        o.poisonSlow = C >= 4; // y ralentiza un 15% (se acumula con otras ralentizaciones)
         o.epidemic = false;
         o.impact = false;
         o.booster = A >= 4; // Pócima potenciadora
@@ -2095,7 +2109,7 @@ export default class GameScene extends Phaser.Scene {
         const inRange = this.targetsIn(t, s.range);
         if (!inRange.length) return;
         t.volley += 1;
-        const mult = (s.density ? Math.min(2, 1 + 0.05 * inRange.length) : 1) * (s.triple && t.volley % 4 === 0 ? 3 : 1);
+        const mult = (s.density ? Math.min(3, 1 + 0.1 * inRange.length) : 1) * (s.triple && t.volley % 4 === 0 ? 3 : 1);
         for (let i = 0; i < s.arrows; i++) {
           const target = inRange[i % inRange.length];
           this.projectiles.push({
@@ -2182,7 +2196,7 @@ export default class GameScene extends Phaser.Scene {
             break;
           }
         }
-        const goldPotion = s.goldCharge && t.throws % 4 === 0; // tras atacar tres veces, la siguiente poción es dorada
+        const goldPotion = s.goldCharge && t.throws % 3 === 0; // tras atacar dos veces, la 3ª poción es dorada
         const throwPotion = (target) =>
           this.projectiles.push({
             kind: 'potion',
@@ -2199,6 +2213,7 @@ export default class GameScene extends Phaser.Scene {
             dps: s.dmg,
             poison: s.poison,
             poisonDps: s.poisonDps,
+            poisonSlow: s.poisonSlow,
             epidemic: s.epidemic,
             gold: goldPotion,
             corrode: s.corrode,
@@ -2306,6 +2321,7 @@ export default class GameScene extends Phaser.Scene {
             dps: p.dps,
             poison: p.poison,
             poisonDps: p.poisonDps || 0,
+            poisonSlow: p.poisonSlow,
             epidemic: p.epidemic,
             slow: p.slow || 0,
             corrode: p.corrode,
@@ -2533,7 +2549,7 @@ export default class GameScene extends Phaser.Scene {
   // daño de una flecha a un zombi (ejecutor, magia oscura, flechas gélidas)
   arrowDamage(p, e) {
     let dmg = p.dmg;
-    if (p.execute && e.hp / e.maxHp < 0.35) dmg *= 3;
+    if (p.execute && e.hp / e.maxHp < 0.35) dmg *= 5; // Ejecutor: x5
     if (p.ultra && Math.random() < p.ultra) {
       dmg *= 10; // ultracrítico
       this.critText(e, 'ULTRA');
@@ -2635,6 +2651,7 @@ export default class GameScene extends Phaser.Scene {
             e.poisonUntil = this.now + 10;
             e.poisonDps = z.poisonDps;
             e.poisonSpread = !!z.epidemic;
+            e.poisonSlow = !!z.poisonSlow;
             e.poisonSrc = z.src;
           }
           if (z.bigGold) {
@@ -2683,7 +2700,10 @@ export default class GameScene extends Phaser.Scene {
       if (e.def.sprint) sp *= e.age < e.def.sprintTime ? e.def.sprint : e.def.tired;
       if (e.auraUntil > this.now) sp *= 1.25; // grito del Capitán
       if (e.frozenUntil > this.now) sp = 0;
-      else if (e.slowUntil > this.now) sp *= 1 - e.slow;
+      else {
+        if (e.slowUntil > this.now) sp *= 1 - e.slow;
+        if (e.poisonSlow && e.poisonUntil > this.now && !e.def.noSlow) sp *= 0.85; // Ácido sulfúrico: veneno que ralentiza un 15% (se acumula)
+      }
       e.dist += sp * dt;
       if (e.def.aura) {
         for (const o of this.enemies) if (o !== e && !o.dead && dist2(e.x, e.y, o.x, o.y) <= e.def.aura.radius) o.auraUntil = this.now + 0.25;
@@ -2742,7 +2762,7 @@ export default class GameScene extends Phaser.Scene {
     let a = amount;
     // tipo de daño: el que indica el ataque o el del héroe que lo hace
     const dt = opts.dtype || (opts.src && HERO_DTYPE[opts.src.type]) || 'normal';
-    if (!opts.ignoreResist) a *= 1 - (e.res[dt] || 0) * (opts.resHalf ? 0.5 : 1) * (dt === 'normal' ? (opts.resMul ?? 1) * (e.armorHalfUntil > this.now ? 0.5 : 1) : 1);
+    if (!opts.ignoreResist) a *= 1 - (e.res[dt] || 0) * (opts.resHalf ? 0.5 : 1) * (opts.resPct ?? 1) * (dt === 'normal' ? (opts.resMul ?? 1) * (e.armorHalfUntil > this.now ? 0.5 : 1) : 1);
     // luz y oscuridad: cada una hace más daño a los que resisten la otra
     if (dt === 'luz' && (e.res.oscuridad || 0) > 0) a *= 1.5;
     if (dt === 'oscuridad' && (e.res.luz || 0) > 0) a *= 1.5;

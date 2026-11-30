@@ -279,6 +279,14 @@ function roundBoost(level, w) {
   return { groups, bosses };
 }
 
+// Reduce la cantidad de zombis normales de una lista de grupos (no toca minijefes ni jefes)
+function lessZombies(groups, k) {
+  for (const q of groups) {
+    const d = ENEMIES[q.type];
+    if (d && !d.mini && !d.boss) q.n = Math.max(1, Math.round(q.n * k));
+  }
+}
+
 // Grupos de zombis de la oleada w (1-based). La dificultad sube con cada oleada:
 // más cantidad, más zombis a la vez (hasta 3 de lado), tipos más duros y más vida (en GameScene).
 // level.waveCount es 15 (25 en el modo infernal, que se pasa con level.infernal = true).
@@ -304,7 +312,9 @@ export function waveGroups(level, w) {
     }
     if (level.free) {
       const b = roundBoost(level, w);
-      g.push(...b.groups.map((q) => ({ ...q, massive: true })), ...b.bosses);
+      g.push(...b.groups.map((q) => ({ ...q, massive: true })));
+      lessZombies(g, 0.8); // niveles 10-20: un 20% menos de zombis en la oleada masiva
+      g.push(...b.bosses);
     }
     return g;
   }
@@ -356,6 +366,7 @@ export function waveGroups(level, w) {
     }
     g.length = 0;
     g.push(...out);
+    if (level.free) lessZombies(g, 0.8); // niveles 10-20: un 20% menos de zombis en la oleada final
   }
   if (level.boss && w === N) g.push({ type: level.bossType || 'jefe', n: 1, abreast: 1, gap: 1 });
   if (boost15) g.push(...boost15.bosses);

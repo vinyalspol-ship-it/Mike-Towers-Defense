@@ -17,9 +17,9 @@ export const EXTRA_TOWERS = {
         name: 'Pica larga',
         tiers: [
           { name: 'Asta reforzada', desc: '+30% de rango y +15% de probabilidad de crítico', cost: 35 },
-          { name: 'Clavar lanza', desc: 'Ancla al primer zombi 3 s (jefes 1 s). Máx. 4 veces por zombi', cost: 60 },
+          { name: 'Clavar lanza', desc: 'Ancla al primer zombi 3 s (jefes 2 s). Máx. 4 veces por zombi', cost: 60 },
           { name: 'Empalamiento', desc: 'Los anclados reciben +40% de daño de todos los héroes 4 s', cost: 200 },
-          { name: 'Muro de picas', desc: 'Cada 10 s clava picas en el camino: -40% velocidad y daño 6 s', cost: 400 },
+          { name: 'Temor', desc: 'Ahora los anclados pasan el doble de tiempo aturdidos', cost: 400 },
         ],
       },
       B: {
@@ -27,8 +27,8 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Jabalinas', desc: 'La lanza llega el doble de lejos (mismo rango)', cost: 60 },
           { name: 'Lanza recuperable', desc: 'La jabalina vuelve y golpea una segunda vez a los que atraviesa', cost: 90 },
-          { name: 'Abanico', desc: 'Cada 3er lanzamiento: 5 jabalinas en abanico', cost: 200 },
-          { name: 'Ataque fantasma', desc: 'ACTIVA: 6 lanzas fantasma que rebotan 5 veces en los bordes (28 s)', cost: 600 },
+          { name: 'Abanico', desc: 'Cada 2do lanzamiento: 5 jabalinas en abanico', cost: 200 },
+          { name: 'Ataque fantasma', desc: 'ACTIVA: 8 lanzas fantasma que rebotan 5 veces en los bordes (28 s)', cost: 600 },
         ],
       },
       C: {
@@ -96,7 +96,7 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Trampero',
         tiers: [
-          { name: 'Cepos', desc: 'Hasta 3 cepos en el camino: aturden 3 s (recarga 10 s)', cost: 30 },
+          { name: 'Cepos', desc: 'Hasta 3 cepos en el camino: aturden 3 s (1segundo a jefes y minijefes) (recarga 10 s)', cost: 30 },
           { name: 'Minas', desc: 'Coloca 3 minas en el camino; al explotar, las repone a los 4 s', cost: 55 },
           { name: 'Campo minado', desc: 'Hasta 6 cepos, que se recolocan solos 10 s después de activarse', cost: 180 },
           { name: 'Detonación en cadena', desc: 'Una mina al explotar lanza una detonación en cruz (x1,5)', cost: 385 },
@@ -107,7 +107,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Torreta de ballesta', desc: 'Monta una torreta de ballesta que dispara sola', cost: 30 },
           { name: 'Batería de torretas', desc: 'El Ingeniero coloca +2 torretas (3 en total)', cost: 55 },
-          { name: 'Torretas especiales', desc: 'Cada torreta gana un efecto: triple disparo, lanza-cepos y disparo de fuego', cost: 180 },
+          { name: 'Torretas especiales', desc: 'Daño de torreta: X2. Cada torreta gana un efecto: triple disparo, lanza-cepos y disparo de fuego', cost: 180 },
           { name: 'Sobrecarga', desc: 'ACTIVA: 8 s todos los ingenios disparan x3 (24 s)', cost: 385 },
         ],
       },
@@ -136,7 +136,7 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Bombardeo',
         tiers: [
-          { name: 'Munición pesada', desc: '+40% de daño', cost: 45 },
+          { name: 'Munición pesada', desc: '+40% de radio de explosión', cost: 45 },
           { name: 'Piedras rebotadoras', desc: 'La roca rebota una vez hacia el enemigo más cercano tras impactar (si está cerca, a unos 3 héroes de distancia)', cost: 80 },
           { name: 'Fragmentación', desc: 'Cada 4 ataques: roca que al explotar lanza 8 ataques en anillo', cost: 260 },
           { name: 'Triple-cañón', desc: 'Cada disparo lanza además 2 proyectiles a enemigos aleatorios', cost: 560 },
@@ -148,14 +148,14 @@ export const EXTRA_TOWERS = {
           { name: 'Brea', desc: 'La roca prende fuego 8 s', cost: 45 },
           { name: 'Barril explosivo', desc: 'Cada 3º tiro es un barril con el doble de radio', cost: 80 },
           { name: 'Sobrecalentamiento', desc: 'Los zombis ardiendo reciben +50% de daño de piedra', cost: 260 },
-          { name: 'Aluvión', desc: 'ACTIVA: 12 rocas en 5 s sobre los zombis más adelantados (30 s)', cost: 560 },
+          { name: 'Aluvión', desc: 'ACTIVA: 10 rocas en 5 s sobre los zombis más adelantados (30 s)', cost: 560 },
         ],
       },
       C: {
         name: 'Artillero',
         tiers: [
           { name: 'Telémetro', desc: '+25% de alcance', cost: 45 },
-          { name: 'Tiro anticipado', desc: 'Apunta a donde estará el zombi (no falla contra rápidos)', cost: 80 },
+          { name: 'Tiro anticipado', desc: 'Apunta a donde estará el zombi (no falla contra rápidos). Tasa de crítico: +10%', cost: 80 },
           { name: 'Anti-armadura', desc: 'Ignora el 50% de la resistencia', cost: 260 },
           { name: 'Golpe de gracia', desc: 'Cada 8 s: obús con x10 de daño al zombi con más vida y lo aturde 5 s', cost: 560 },
         ],
@@ -176,8 +176,8 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Toque dorado',
         tiers: [
-          { name: 'Toque', desc: 'Cada 5 s vuelve dorado a un zombi (+50% de suministros)', cost: 55 },
-          { name: 'Frágil como el oro', desc: 'Los dorados pierden un 20% de su armadura', cost: 90 },
+          { name: 'Toque', desc: 'Cada 3 s vuelve dorado a un zombi (+50% de suministros)', cost: 55 },
+          { name: 'Frágil como el oro', desc: 'Los dorados pierden un 30% de su armadura', cost: 90 },
           { name: 'Estatua', desc: 'Toque también afecta a minijefes: los aturde 5 s', cost: 300 },
           { name: 'Midas verdadero', desc: 'Los zombis dorados dan un 20% más de oro y suministros (máx. 3 acumulaciones)', cost: 645 },
         ],
@@ -185,7 +185,7 @@ export const EXTRA_TOWERS = {
       B: {
         name: 'Tesorero',
         tiers: [
-          { name: 'Tributo', desc: 'Las mejoras de los héroes cercanos cuestan un 10% menos (no acumulable)', cost: 55 },
+          { name: 'Tributo', desc: 'Las mejoras de los héroes cercanos cuestan un 15% menos (no acumulable)', cost: 55 },
           { name: 'Recaudador', desc: 'Guarda 1 suministro por baja en su alcance, en su inventario. Se recauda con el botón de su panel', cost: 90 },
           { name: 'Interés', desc: 'Al acabar cada oleada: +20% de lo que tiene sin recaudar (máx. +100), se suma a su inventario', cost: 370 },
           { name: 'Fiebre del oro', desc: 'ACTIVA: 8 s todos los zombis dan x2 suministros (40 s)', cost: 645 },
@@ -258,7 +258,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Raíces', desc: 'Cada 6 s inmoviliza 2 s a los 3 zombis más adelantados', cost: 40 },
           { name: 'Espinas', desc: 'Los inmovilizados reciben daño continuo', cost: 65 },
-          { name: 'Bosquecillo', desc: 'Cada raíz deja arbustos 8 s que ralentizan un 25%', cost: 220 },
+          { name: 'Bosquecillo', desc: 'Cada raíz deja arbustos 8 s que ralentizan un 30%', cost: 220 },
           { name: 'Árbol ancestral', desc: 'Planta un ent que golpea a todos a su alrededor mientras dure la oleada', cost: 475 },
         ],
       },
@@ -266,7 +266,7 @@ export const EXTRA_TOWERS = {
         name: 'Bestias',
         tiers: [
           { name: 'Lobo', desc: 'Un lobo recorre el camino y muerde a los zombis 12 s', cost: 30 },
-          { name: 'Manada', desc: 'Dos lobos a la vez', cost: 65 },
+          { name: 'Manada', desc: 'Tres lobos a la vez', cost: 65 },
           { name: 'Aullido', desc: 'Mientras haya lobos, los héroes cercanos disparan un 15% más rápido', cost: 220 },
           { name: 'Polillas', desc: 'ACTIVA: un enjambre de 5 polillas ataca dando vueltas, sin trayectoria recta ni estable (28 s)', cost: 475 },
         ],
@@ -275,7 +275,7 @@ export const EXTRA_TOWERS = {
         name: 'Astillas',
         tiers: [
           { name: 'Astilla afilada', desc: 'Cada 3 disparos lanza una astilla afilada (x3 de daño)', cost: 40 },
-          { name: 'Punto débil', desc: '+50% de probabilidad de crítico de la astilla', cost: 110 },
+          { name: 'Punto débil', desc: '+50% de probabilidad de crítico de la astilla. Las astillas ignoran un 40% de la armadura.', cost: 110 },
           { name: 'Entrenamiento místico', desc: 'La astilla afilada pasa a ser su ataque normal', cost: 220 },
           { name: 'Foco arcano', desc: 'Cuando un minijefe entra en su alcance, su ataque gana +3 proyectiles', cost: 475 },
         ],

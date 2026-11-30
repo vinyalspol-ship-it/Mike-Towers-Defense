@@ -65,14 +65,14 @@ export const TOWERS = {
         name: 'Arquero ágil',
         tiers: [
           { name: 'Disparo rápido', desc: 'Dispara un 35% más rápido', cost: 40 },
-          { name: 'Cazador', desc: '+5% daño por zombi cercano (máx. x2)', cost: 60 },
+          { name: 'Cazador', desc: '+10% daño por zombi cercano (máx. x3)', cost: 60 },
           {
             name: 'Magia oscura',
             desc: 'Daño de oscuridad, +1 de penetración y Tasa de Ultracrítico: +5%',
             doc: 'Las flechas del Elfo pasan a hacer daño de oscuridad (más daño a los que resisten la luz). +1 de penetración y +5% de probabilidad de ultracrítico (x10 de daño).',
             cost: 120,
           },
-          { name: 'Ejecutor', desc: 'x3 de daño a zombis con menos del 35% de vida', cost: 210 },
+          { name: 'Ejecutor', desc: 'x5 de daño a zombis con menos del 35% de vida', cost: 210 },
         ],
       },
       B: {
@@ -126,7 +126,7 @@ export const TOWERS = {
           { name: 'Ácido concentrado', desc: '+30% de daño de la zona', cost: 45 }, // inventada
           {
             name: 'Transmutación',
-            desc: 'Tras 3 ataques, la 4ª poción dorada vuelve dorados a los zombis (+50% de suministros)',
+            desc: 'Tras 2 ataques, la 3ª poción dorada vuelve dorados a los zombis (+50% de suministros)',
             doc: 'Tras atacar tres veces carga una poción dorada que convierte a los zombis en dorados',
             cost: 65,
           },
@@ -145,7 +145,7 @@ export const TOWERS = {
           { name: 'Gran alcance', desc: '+20% de alcance y daño', cost: 45 }, // inventada
           { name: 'Corrosión', desc: 'Zombis en la zona reciben +25% de daño', cost: 65 }, // inventada
           { name: 'Veneno', desc: 'Envenena 10 s (no acumulable)', cost: 120 },
-          { name: 'Ácido sulfúrico', desc: 'El daño de veneno se multiplica por 5', cost: 210 },
+          { name: 'Ácido sulfúrico', desc: 'El daño de veneno se multiplica por 5 y ralentiza un 15%', cost: 210 },
         ],
       },
     },
@@ -308,6 +308,10 @@ Object.assign(FIXED_COST.mago, { 'Eco arcano': 350, 'Supernova': 470, 'Orbe dobl
 FIXED_COST.druida = Object.assign(FIXED_COST.druida || {}, { 'Lobo': 40, 'Manada': 90 });
 Object.assign(FIXED_COST.alquimista, { 'Residuo duradero': 90, 'Ácido concentrado': 40, 'Doble frasco': 200 });
 Object.assign(FIXED_COST.nigromante, { 'Maldición de debilidad': 90, 'Contagio': 110 });
+// Balance del 30/11 (segunda tanda)
+Object.assign(FIXED_COST.elfo, { 'Ejecutor': 210 });
+FIXED_COST.lancero = Object.assign(FIXED_COST.lancero || {}, { 'Temor': 270 });
+FIXED_COST.midas = Object.assign(FIXED_COST.midas || {}, { 'Interés': 210, 'Moneda lanzada': 35, 'Moneda de la suerte': 70, 'Inversión armamentística': 250 });
 Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40, 'Hechizo veloz': 60 });
 FIXED_COST.monje = { 'Misericordia': 40, 'Bendición celestial': 160 };
 for (const [id, list] of Object.entries(FIXED_COST)) {
