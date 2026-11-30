@@ -268,7 +268,7 @@ export const EXTRA_TOWERS = {
           { name: 'Lobo', desc: 'Un lobo recorre el camino y muerde a los zombis 12 s', cost: 30 },
           { name: 'Manada', desc: 'Dos lobos a la vez', cost: 65 },
           { name: 'Aullido', desc: 'Mientras haya lobos, los héroes cercanos disparan un 15% más rápido', cost: 220 },
-          { name: 'Polillas', desc: 'ACTIVA: un enjambre de 8 polillas ataca dando vueltas, sin trayectoria recta ni estable (28 s)', cost: 475 },
+          { name: 'Polillas', desc: 'ACTIVA: un enjambre de 5 polillas ataca dando vueltas, sin trayectoria recta ni estable (28 s)', cost: 475 },
         ],
       },
       C: {

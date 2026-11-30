@@ -223,7 +223,10 @@ export default class GameScene extends Phaser.Scene {
     // Un nivel puede tener varios recorridos (bifurcaciones): comparten entrada y castillo
     const defs = this.level.routes || [this.level.path];
     this.pathTiles = new Set();
-    this.routes = defs.map((tl) => {
+    this.freeMap = !!this.level.free;
+    this.routes = defs.map((tl0) => {
+      // sin puntos repetidos (los mapas con curvas traen muchos puntos)
+      const tl = tl0.filter((p, i) => i === 0 || Math.hypot(p[0] - tl0[i - 1][0], p[1] - tl0[i - 1][1]) > 0.01);
       const pts = tl.map(([c, r]) => ({ x: c * TILE + TILE / 2, y: MAP_Y + r * TILE + TILE / 2 }));
       const segLen = [];
       const normals = [];
@@ -235,6 +238,18 @@ export default class GameScene extends Phaser.Scene {
         segLen.push(l);
         normals.push({ x: -dy / l, y: dx / l });
         total += l;
+      }
+      if (this.freeMap) {
+        // casillas que toca el camino (curvas y diagonales): muestreo cada 8 px, con el ancho del camino
+        for (let i = 0; i < pts.length - 1; i++) {
+          const n = Math.max(1, Math.ceil(segLen[i] / 8));
+          for (let k = 0; k <= n; k++) {
+            const px = pts[i].x + ((pts[i + 1].x - pts[i].x) * k) / n;
+            const py = pts[i].y + ((pts[i + 1].y - pts[i].y) * k) / n;
+            for (const [ox, oy] of [[0, 0], [28, 0], [-28, 0], [0, 28], [0, -28]]) this.pathTiles.add(`${Math.floor((px + ox) / TILE)},${Math.floor((py + oy - MAP_Y) / TILE)}`);
+          }
+        }
+        return { pts, segLen, normals, len: total };
       }
       for (let i = 0; i < tl.length - 1; i++) {
         let [c, r] = tl[i];
@@ -293,7 +308,21 @@ export default class GameScene extends Phaser.Scene {
 
     // suelo: textura de hierba de Pol (32x32 ampliada x2, repetida por todo el mapa) y camino de tierra encima
     this.add.tileSprite(0, MAP_Y, this.cols * TILE, this.rows * TILE, 'grass_tile').setOrigin(0, 0).setTileScale(2).setDepth(0);
-    for (let c = 0; c < this.cols; c++) {
+    if (this.freeMap) {
+      // mapas con curvas y diagonales: el camino se pinta como una cinta de tierra con borde oscuro
+      const pg = this.add.graphics().setDepth(0.5);
+      for (const [wd, col] of [[TILE + 8, 0x4a3520], [TILE + 2, 0x6b4e2e], [TILE - 6, 0xe0c590]]) {
+        pg.lineStyle(wd, col, 1);
+        for (const R of this.routes) {
+          pg.beginPath();
+          R.pts.forEach((p, i) => (i ? pg.lineTo(p.x, p.y) : pg.moveTo(p.x, p.y)));
+          pg.strokePath();
+        }
+        // círculos en cada punto para redondear las uniones y los extremos
+        pg.fillStyle(col, 1);
+        for (const R of this.routes) for (let i = 0; i < R.pts.length; i += 2) pg.fillCircle(R.pts[i].x, R.pts[i].y, wd / 2);
+      }
+    } else for (let c = 0; c < this.cols; c++) {
       for (let r = 0; r < this.rows; r++) {
         if (!this.pathTiles.has(`${c},${r}`)) continue;
         this.add.image(c * TILE, MAP_Y + r * TILE, 'path', 10).setOrigin(0, 0).setDepth(0.5).setTint(0xe9cfa0);
@@ -301,7 +330,7 @@ export default class GameScene extends Phaser.Scene {
     }
     // borde oscuro del camino (se ve el límite entre tierra y hierba)
     const g = this.add.graphics().setDepth(1);
-    for (const key of this.pathTiles) {
+    if (!this.freeMap) for (const key of this.pathTiles) {
       const [c, r] = key.split(',').map(Number);
       if (c < 0 || c >= this.cols || r < 0 || r >= this.rows) continue;
       const x = c * TILE;
@@ -319,7 +348,7 @@ export default class GameScene extends Phaser.Scene {
       for (let r = 0; r < this.rows; r++) {
         if (this.pathTiles.has(`${c},${r}`) || nearPath(c, r, 1)) continue;
         const edge = c === 0 || c === this.cols - 1 || r === 0 || r === this.rows - 1;
-        if (rng.frac() > (edge ? 0.6 : 0.32)) continue;
+        if (rng.frac() > (edge ? 0.6 : this.freeMap ? 0.5 : 0.32)) continue; // mapas libres: más obstáculos
         const kind = kinds[rng.between(0, kinds.length - 1)];
         const x = c * TILE + TILE / 2;
         const y = MAP_Y + r * TILE + TILE / 2;
@@ -343,6 +372,23 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
+    // obstáculos grandes (rocas y árboles) en puntos clave de los mapas libres: impiden colocar héroes juntos
+    if (this.freeMap) {
+      const big = ['rock1', 'rock2', 'rock3', 'rock4', 'tree1', 'tree3'];
+      (this.level.obst || []).forEach(([c, r], i) => {
+        if (this.pathTiles.has(`${c},${r}`)) return;
+        const x = c * TILE + TILE / 2;
+        const y = MAP_Y + r * TILE + TILE / 2;
+        const kind = big[i % big.length];
+        this.blocked.add(`${c},${r}`);
+        let o;
+        if (kind.startsWith('tree')) {
+          o = this.add.sprite(x, y + 24, kind).setOrigin(0.5, 0.88).setScale(0.6);
+          o.play(kind);
+        } else o = this.add.image(x, y + 8, kind).setScale(1.25);
+        o.setDepth(9 + y / 1000);
+      });
+    }
     // hierba alta de Pol: matas sueltas y pequeños grupos en la hierba (solo decoración: se puede construir encima)
     const tallRng = new Phaser.Math.RandomDataGenerator(['tall', String(this.levelId)]);
     const tuft = (x, y, s) => {
@@ -370,20 +416,26 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    // castillo (meta) y portal zombi (entrada)
-    const last = this.pts[this.pts.length - 1];
-    this.add.image(this.WW - 70, last.y - 18, 'castle').setScale(0.55).setDepth(9 + last.y / 1000);
-    // Estacas del árbol: empalizada de palos afilados cruzada sobre el camino, algo antes del final, con el contador de vidas que aún aguantan
-    if (this.stakes > 0) {
-      // punto del camino a 70 px de la puerta del castillo (siguiendo la línea del camino hacia atrás) y dirección del camino ahí
-      let need = Math.max(0, last.x - (this.WW - 130)) + 70;
-      let cx = last.x;
-      let cy = last.y;
+    // castillos (metas) y portales zombi (entradas): uno por cada extremo distinto de los recorridos
+    const ends = [];
+    const starts = [];
+    for (const R of this.routes) {
+      const e = R.pts[R.pts.length - 1];
+      const st = R.pts[0];
+      if (!ends.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < 90)) ends.push(e);
+      if (!starts.some((q) => Math.hypot(q.x - st.x, q.y - st.y) < 90)) starts.push(st);
+    }
+    // punto del recorrido a "back" px del final (siguiendo la línea hacia atrás) y dirección del camino ahí
+    const backAlong = (R, back) => {
+      let need = back;
+      let end = R.pts[R.pts.length - 1];
+      let cx = end.x;
+      let cy = end.y;
       let dx = 1;
       let dy = 0;
-      for (let k = this.pts.length - 1; k > 0 && need > 0; k--) {
-        const a = this.pts[k - 1];
-        const b = this.pts[k];
+      for (let k = R.pts.length - 1; k > 0 && need > 0; k--) {
+        const a = R.pts[k - 1];
+        const b = R.pts[k];
         const sl = Math.hypot(b.x - a.x, b.y - a.y);
         if (!sl) continue;
         dx = (b.x - a.x) / sl;
@@ -393,24 +445,38 @@ export default class GameScene extends Phaser.Scene {
         cy = b.y - dy * take;
         need -= take;
       }
-      this.stakePos = { x: cx, y: cy };
-      const g = this.add.graphics().setDepth(9 + cy / 1000 + 0.01);
-      for (let i = -2; i <= 2; i++) {
-        const sx = cx - dy * i * 14 + dx * (i % 2 ? 5 : 0);
-        const sy = cy + dx * i * 14 + dy * (i % 2 ? 5 : 0);
-        g.fillStyle(0x5d4037, 1);
-        g.fillTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
-        g.lineStyle(2, 0x2e1c0f, 1);
-        g.strokeTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
+      return { x: cx, y: cy, dx, dy };
+    };
+    this.stakeGroups = [];
+    for (const e of ends) {
+      const R = this.routes.find((q) => Math.hypot(q.pts[q.pts.length - 1].x - e.x, q.pts[q.pts.length - 1].y - e.y) < 90);
+      const cs = backAlong(R, 102); // el castillo está 102 px antes del final del camino
+      this.add.image(cs.x, cs.y - 18, 'castle').setScale(0.55).setDepth(9 + cs.y / 1000);
+      // Estacas del árbol: empalizada de palos afilados cruzada sobre el camino, algo antes del castillo, con el contador de vidas que aún aguantan
+      if (this.stakes > 0) {
+        const { x: cx, y: cy, dx, dy } = backAlong(R, 212);
+        const g = this.add.graphics().setDepth(9 + cy / 1000 + 0.01);
+        for (let i = -2; i <= 2; i++) {
+          const sx = cx - dy * i * 14 + dx * (i % 2 ? 5 : 0);
+          const sy = cy + dx * i * 14 + dy * (i % 2 ? 5 : 0);
+          g.fillStyle(0x5d4037, 1);
+          g.fillTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
+          g.lineStyle(2, 0x2e1c0f, 1);
+          g.strokeTriangle(sx - 5, sy + 12, sx + 5, sy + 12, sx, sy - 14);
+        }
+        const txt = this.add.text(cx, cy - 36, `🪵 ${this.stakes}`, { fontFamily: FONT, fontSize: '15px', color: '#ffe0b2', fontStyle: 'bold', stroke: '#2e1c0f', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
+        this.stakeGroups.push({ gfx: g, txt, x: cx, y: cy, end: e });
       }
-      this.stakeGfx = g;
-      this.stakeTxt = this.add.text(cx, cy - 36, `🪵 ${this.stakes}`, { fontFamily: FONT, fontSize: '15px', color: '#ffe0b2', fontStyle: 'bold', stroke: '#2e1c0f', strokeThickness: 4 }).setOrigin(0.5).setDepth(21);
     }
-    const first = this.pts[0];
-    this.add.image(34, first.y - 34, 'tower_black').setScale(0.5).setDepth(9);
-    this.add
-      .text(8, first.y + 22, 'ENTRADA', { fontFamily: FONT, fontSize: '12px', color: '#fff4d6', stroke: '#2e1c0f', strokeThickness: 3 })
-      .setDepth(9);
+    starts.forEach((st, i) => {
+      // el portal se coloca dentro del mapa, en el borde por el que entran los zombis
+      const px = Math.max(34, Math.min(this.WW - 34, st.x));
+      const py = Math.max(MAP_Y + 40, Math.min(this.worldBottom - 40, st.y));
+      this.add.image(px, py - 34, 'tower_black').setScale(0.5).setDepth(9);
+      this.add
+        .text(Math.max(8, px - 26), py + 22, 'ENTRADA', { fontFamily: FONT, fontSize: '12px', color: '#fff4d6', stroke: '#2e1c0f', strokeThickness: 3 })
+        .setDepth(9);
+    });
 
     // nubes que pasan despacio por encima del mapa
     for (let i = 0; i < 2; i++) {
@@ -1260,12 +1326,12 @@ export default class GameScene extends Phaser.Scene {
         o.slash = A >= 4; // Tajo fulminante
         break;
       case 'elfo':
-        o.dmg = 8;
-        o.interval = 0.8 / (A >= 1 ? 1.35 : 1); // Disparo rápido: +35%
-        o.range = 250 * 0.85 * (1 + (B >= 1 ? 0.25 : 0) + (B >= 3 ? 0.4 : 0)); // empieza con un 15% menos de alcance
+        o.dmg = 12;
+        o.interval = 2.0 / (A >= 1 ? 1.35 : 1); // Disparo rápido: +35%
+        o.range = 250 * 0.85 * (1 + (B >= 1 ? 0.25 : 0) + (B >= 2 ? 0.4 : 0)); // empieza con un 15% menos de alcance
         o.arrows = 1;
-        o.sideArrows = B >= 2; // Doble flecha: +2 flechas laterales a 10 grados de la central
-        o.crit = B >= 3 ? 0.3 : 0; // Ojo de halcón: +30% de probabilidad de crítico (x2)
+        o.sideArrows = B >= 3; // Triple flecha: +2 flechas laterales a 10 grados de la central
+        o.crit = B >= 2 ? 0.3 : 0; // Ojo de halcón: +30% de probabilidad de crítico (x2)
         o.density = A >= 2;
         o.dark = A >= 3;
         // ultracrítico (x10): Magia oscura +5%; durante la Lluvia de flechas, +15%
@@ -1810,7 +1876,7 @@ export default class GameScene extends Phaser.Scene {
     due.forEach((tm) => tm.fn());
 
     // cuenta atrás hacia la siguiente oleada
-    if (!this.queue.length && this.waveNo < this.level.waveCount && this.countdown < 9000 && this.waveCooldown() <= 0) {
+    if (!this.queue.length && this.waveNo < this.level.waveCount && this.countdown < 9000 && (this.waveCooldown() <= 0 || this.level.autoWave)) {
       this.countdown -= dt;
       if (this.countdown <= 0) this.startWave(false);
     }
@@ -1829,6 +1895,7 @@ export default class GameScene extends Phaser.Scene {
     else if (this._hadQueue) {
       this._hadQueue = false;
       this.availAt = this.now;
+      if (this.level.autoWave && !this.tut && !this.ended && this.waveNo >= 1 && this.waveNo < this.level.waveCount) this.countdown = 10;
     }
 
     if (this.buffs.overload > 0) this.buffs.overload -= dt;
@@ -1857,6 +1924,7 @@ export default class GameScene extends Phaser.Scene {
         }
       }
       if (this.waveNo >= this.level.waveCount) this.finish(true);
+      else if (this.level.autoWave) this.countdown = Math.min(this.countdown < 9000 ? this.countdown : 10, this.autoplay ? 3 : 10); // niveles 10-20: la siguiente sale sola
       else this.countdown = this.autoplay ? 3 : 9999; // con Autoplay la siguiente sale sola; si no, se espera al botón de oleada
     }
   }
@@ -2057,7 +2125,7 @@ export default class GameScene extends Phaser.Scene {
           });
         }
         if (s.sideArrows) {
-          // Doble flecha: dos flechas más, a +-10 grados de la central, en vuelo recto (golpean lo que se cruce)
+          // Triple flecha: dos flechas más, a +-10 grados de la central, en vuelo recto (golpean lo que se cruce)
           const base = Math.atan2(inRange[0].y - t.y, inRange[0].x - t.x);
           for (const off of [-1, 1]) {
             const ang = base + (off * 10 * Math.PI) / 180;
@@ -2326,7 +2394,7 @@ export default class GameScene extends Phaser.Scene {
       }
       if (p.kind === 'orb' && p.nova) {
         // Supernova: aura de luz con daño continuo mientras vuela
-        for (const e of this.enemiesNear(p.x, p.y, 60)) this.damage(e, p.dmg * 5.4 * dt, { dot: true, src: p.src, dtype: 'luz' }); // x3 y +20%
+        for (const e of this.enemiesNear(p.x, p.y, 60)) this.damage(e, p.dmg * 8 * dt, { dot: true, src: p.src, dtype: 'luz' }); // 8 veces su daño por segundo
       }
       if (p.kind === 'arrow' && p.free) {
         // vuelo libre tras atravesar: recto, golpeando a lo que se cruce, hasta salir del mapa
@@ -2693,25 +2761,26 @@ export default class GameScene extends Phaser.Scene {
     e.dead = true;
     this.leakedWave = true;
     this.destroyEnemyViews(e);
-    // las estacas absorben primero las vidas que se perderían
+    // las estacas absorben primero las vidas que se perderían (el contador es común a todas las salidas)
     let dmg = e.def.leak;
     if (this.stakes > 0) {
       const soak = Math.min(this.stakes, dmg);
       this.stakes -= soak;
       dmg -= soak;
-      this.floatText(this.stakePos ? this.stakePos.x : this.WW - 138, (this.stakePos ? this.stakePos.y : e.y) - 50, `-${soak} 🪵`, '#ffcc80');
-      if (this.stakeTxt) {
-        if (this.stakes > 0) this.stakeTxt.setText(`🪵 ${this.stakes}`);
+      const near = (this.stakeGroups || []).reduce((b, q) => (!b || dist2(q.x, q.y, e.x, e.y) < dist2(b.x, b.y, e.x, e.y) ? q : b), null);
+      this.floatText(near ? near.x : e.x, (near ? near.y : e.y) - 50, `-${soak} 🪵`, '#ffcc80');
+      for (const q of this.stakeGroups || []) {
+        if (!q.txt) continue;
+        if (this.stakes > 0) q.txt.setText(`🪵 ${this.stakes}`);
         else {
-          this.stakeTxt.destroy();
-          this.stakeGfx.destroy();
-          this.stakeTxt = null;
-          this.stakeGfx = null;
+          q.txt.destroy();
+          q.gfx.destroy();
+          q.txt = null;
         }
       }
     }
     this.lives -= dmg;
-    if (dmg > 0) this.floatText(this.WW - 90, e.y - 30, `-${dmg} ❤`, '#ff6b6b');
+    if (dmg > 0) this.floatText(e.x - 20, e.y - 30, `-${dmg} ❤`, '#ff6b6b');
     if (this.lives <= 0) {
       this.lives = 0;
       this.finish(false);

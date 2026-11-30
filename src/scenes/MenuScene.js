@@ -128,7 +128,7 @@ export default class MenuScene extends Phaser.Scene {
     const objs = [];
     const add = (o) => (objs.push(o), o);
     const cols = lv.zoom ? 30 : 20;
-    const rows = lv.zoom ? 12 : 8;
+    const rows = lv.zoom ? 12 : lv.free ? 9 : 8;
     const MW = 640;
     const cs = MW / cols;
     const MH = rows * cs;
@@ -143,7 +143,7 @@ export default class MenuScene extends Phaser.Scene {
     g.lineStyle(1, 0x000000, 0.08);
     for (let c = 1; c < cols; c++) g.lineBetween(x0 + c * cs, y0, x0 + c * cs, y0 + MH);
     for (let r = 1; r < rows; r++) g.lineBetween(x0, y0 + r * cs, x0 + MW, y0 + r * cs);
-    const P = ([c, r]) => ({ x: x0 + (Math.max(-0.5, Math.min(cols - 0.5, c)) + 0.5) * cs, y: y0 + (r + 0.5) * cs });
+    const P = ([c, r]) => ({ x: x0 + (Math.max(-0.5, Math.min(cols - 0.5, c)) + 0.5) * cs, y: y0 + (Math.max(-0.5, Math.min(rows - 0.5, r)) + 0.5) * cs });
     const defs = lv.routes || [lv.path];
     for (const [wdt, col] of [[cs * 0.9, 0x6d4c25], [cs * 0.7, 0xc9a46a]]) {
       g.lineStyle(wdt, col, 1);
@@ -153,17 +153,29 @@ export default class MenuScene extends Phaser.Scene {
         g.strokePath();
       }
     }
-    const a = P(defs[0][0]);
-    const z = P(defs[0][defs[0].length - 1]);
-    g.fillStyle(0xe53935, 1);
-    g.fillTriangle(a.x - 4, a.y - 12, a.x + 14, a.y, a.x - 4, a.y + 12); // entrada
-    g.fillStyle(0x90a4ae, 1);
-    g.fillRect(z.x - 14, z.y - 14, 28, 28); // castillo
-    g.lineStyle(3, 0x37474f, 1);
-    g.strokeRect(z.x - 14, z.y - 14, 28, 28);
+    // entradas (rojo) y castillos (gris): uno por cada extremo distinto de los recorridos
+    const near = (list, q) => list.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < cs * 1.2);
+    const ins = [];
+    const outs = [];
+    for (const d of defs) {
+      const a = P(d[0]);
+      const z = P(d[d.length - 1]);
+      if (!near(ins, a)) ins.push(a);
+      if (!near(outs, z)) outs.push(z);
+    }
+    for (const a of ins) {
+      g.fillStyle(0xe53935, 1);
+      g.fillTriangle(a.x - 4, a.y - 12, a.x + 14, a.y, a.x - 4, a.y + 12); // entrada
+    }
+    for (const z of outs) {
+      g.fillStyle(0x90a4ae, 1);
+      g.fillRect(z.x - 14, z.y - 14, 28, 28); // castillo
+      g.lineStyle(3, 0x37474f, 1);
+      g.strokeRect(z.x - 14, z.y - 14, 28, 28);
+    }
     g.lineStyle(4, 0x2e1c0f, 1);
     g.strokeRect(x0, y0, MW, MH);
-    add(this.add.text(W / 2, y0 + MH + 16, 'Rojo: entrada de los zombis · Gris: tu castillo', { fontFamily: FONT, fontSize: '16px', color: COL.cream, stroke: '#2e1c0f', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(122));
+    add(this.add.text(W / 2, y0 + MH + 16, 'Rojo: entradas de los zombis · Gris: tus castillos', { fontFamily: FONT, fontSize: '16px', color: COL.cream, stroke: '#2e1c0f', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(122));
     add(makeButton(this, W / 2 - 90, y0 + MH + 44, 180, 48, 'Cerrar', () => objs.forEach((o) => o.destroy && o.destroy()), { fontSize: 20, fill: 0x5b4636, depth: 123 }));
   }
 

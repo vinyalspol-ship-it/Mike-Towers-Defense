@@ -1,0 +1,22 @@
+// Humo: minimapa de un nivel nuevo y Códice con los enemigos nuevos.
+import puppeteer from 'puppeteer-core';
+const errors = [];
+const b = await puppeteer.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'], defaultViewport: { width: 1280, height: 720 } });
+const p = await b.newPage();
+p.on('pageerror', (e) => errors.push(e.message));
+await p.goto('http://localhost:5199/?dev', { waitUntil: 'load' });
+await p.evaluate(() => import('/src/data/tree.js').then((T) => { const nodes = {}; for (const k of Object.keys(T.NODES)) nodes[k] = true; localStorage.setItem('zmcd_save_v4', JSON.stringify({ giftIngots: true, coins: 5, brains: 0, ingots: 0, nodes, cleared: Object.fromEntries([...Array(20)].map((_, i) => [i + 1, true])), stars: {}, team: ['barbaro'], seen: {} })); }));
+await p.reload({ waitUntil: 'load' });
+await p.waitForFunction(() => window.__game && window.__game.scene.getScenes(true).length, { timeout: 30000 });
+const w = (ms) => new Promise((r) => setTimeout(r, ms));
+await w(1000);
+await p.evaluate(() => { __game.scene.stop(__game.scene.getScenes(true)[0].scene.key); __game.scene.start('Menu', { page: 2 }); });
+await w(1500);
+await p.evaluate(async () => { const m = __game.scene.getScene('Menu'); const L = (await import('/src/data/levels.js')).LEVELS; m.showMinimap(L[18]); });
+await w(500);
+await p.screenshot({ path: 'minimapa_19.png' });
+await p.evaluate(() => { __game.scene.stop('Menu'); __game.scene.start('Codex', { mode: 'level', level: 15, back: 2 }); });
+await w(1500);
+await p.screenshot({ path: 'codice_15.png' });
+console.log('errores', JSON.stringify(errors));
+await b.close();

@@ -20,7 +20,7 @@ const res = await p.evaluate(async () => {
   for (let x = 40; x < g.WW - 40; x += 20) for (let y = 80; y < g.WH; y += 20) if (g.canPlaceAt(x, y)) spots.push([x, y, Math.hypot(x - mid.x, y - mid.y)]);
   spots.sort((a, b) => a[2] - b[2]);
   const place = (type, k, ups) => { let q = null; for (const sp of spots) if (g.canPlaceAt(sp[0], sp[1])) { q = sp; break; } g.placeAt(type, q[0], q[1]); const t = g.towers[g.towers.length - 1]; t.ups = ups; return t; };
-  const elf = place('elfo', 0, { A: 0, B: 2, C: 0 });
+  const elf = place('elfo', 0, { A: 0, B: 3, C: 0 });
   const alq = place('alquimista', 9, { A: 0, B: 3, C: 0 });
   const mag = place('mago', 18, { A: 0, B: 3, C: 3 });
   const nec = place('nigromante', 27, { A: 0, B: 1, C: 0 });

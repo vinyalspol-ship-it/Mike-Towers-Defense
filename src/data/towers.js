@@ -79,8 +79,8 @@ export const TOWERS = {
         name: 'Maestro del arco',
         tiers: [
           { name: 'Ojo de águila', desc: '+25% de alcance', cost: 40 }, // 35 en partida (los niveles 1 y 2 cuestan un 15% menos)
-          { name: 'Doble flecha', desc: 'Dispara +2 flechas hacia los lados', cost: 65 },
           { name: 'Ojo de halcón', desc: '+40% de alcance y +30% de probabilidad de crítico', doc: '+40% de alcance y +30% de probabilidad de crítico (x2 de daño)', cost: 115 },
+          { name: 'Triple flecha', desc: '+2 flechas', cost: 220 },
           { name: 'Lluvia de flechas', desc: 'ACTIVA: cae sobre todos los zombis y los Elfos hacen mas ataques ultracríticos durante 6 s (17 s)', cost: 200 },
         ],
       },
@@ -303,10 +303,12 @@ FIXED_COST.barbaro = { 'Tajo fulminante': 200 };
 Object.assign(FIXED_COST.elfo, { 'Disparo rápido': 30, 'Magia oscura': 150, 'Ejecutor': 175, 'Flechas afiladas': 65, 'Telequinesis': 130 });
 Object.assign(FIXED_COST.lancero, { 'Ataque fantasma': 500 });
 // Costes decididos por el usuario en la ficha del 29/11 (segunda tanda)
-Object.assign(FIXED_COST.elfo, { 'Lluvia de flechas': 460 });
+Object.assign(FIXED_COST.elfo, { 'Lluvia de flechas': 460, 'Ojo de halcón': 100, 'Triple flecha': 220 });
+Object.assign(FIXED_COST.mago, { 'Eco arcano': 350, 'Supernova': 470, 'Orbe doble': 250 });
+FIXED_COST.druida = Object.assign(FIXED_COST.druida || {}, { 'Lobo': 40, 'Manada': 90 });
 Object.assign(FIXED_COST.alquimista, { 'Residuo duradero': 90, 'Ácido concentrado': 40, 'Doble frasco': 200 });
 Object.assign(FIXED_COST.nigromante, { 'Maldición de debilidad': 90, 'Contagio': 110 });
-Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40, 'Hechizo veloz': 60, 'Eco arcano': 270 });
+Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40, 'Hechizo veloz': 60 });
 FIXED_COST.monje = { 'Misericordia': 40, 'Bendición celestial': 160 };
 for (const [id, list] of Object.entries(FIXED_COST)) {
   for (const u of Object.values(TOWERS[id].paths).flatMap((p) => p.tiers)) if (list[u.name] !== undefined) u.cost = list[u.name];

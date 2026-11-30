@@ -52,7 +52,7 @@ async function run(data, label) {
   await p.evaluate(() => __game.scene.getScene('Game').draw());
   await p.screenshot({ path: `run3_${label}.png` });
 }
-await run({ level: 10 }, 'nivel10');
-await run({ level: 4, infernal: true }, 'infernal4');
+for (const lv of (process.env.NIVELES || '10').split(',').map(Number)) await run({ level: lv }, 'nivel' + lv);
+if (!process.env.NIVELES) await run({ level: 4, infernal: true }, 'infernal4');
 console.log('errores:', errors.length ? [...new Set(errors)].slice(0, 8).join('\n') : 'ninguno');
 await b.close();

@@ -316,6 +316,17 @@ set('mago', 'C', 2, 'Tras cada hechizo, a los 0,25 s lanza un segundo hechizo (c
 set('mago', 'C', 3, 'Cada 4 s, si tiene zombis a su alcance, lanza un rayo eléctrico que salta casi al instante (cada 0,06 s) entre hasta 14 zombis, buscando cada vez el más cercano a menos de 235. Cada salto hace 5 veces el daño de un hechizo, daño eléctrico.');
 set('nigromante', 'B', 0, 'Cada nigromante cuenta sus ataques a cada zombi: al 2º ataque lo maldice durante 8 s (se renueva con cada ataque). El maldito pierde 3 puntos de armadura (resistencia normal) cada segundo, hasta llegar a 0.');
 
+// ---- Tercera tanda de cambios del usuario (30/11/2026): Elfo (salvas lentas y Triple flecha), Mago y Druida
+BASE.elfo = 'Daño 12 por flecha, una salva cada 2 s (0,5 por segundo), alcance 212. Las flechas son proyectiles que persiguen a su objetivo.';
+set('elfo', 'A', 0, 'Tiempo entre salvas / 1,35: de 2 s a unos 1,48 s.');
+set('elfo', 'B', 1, 'Alcance +40% más y 30% de probabilidad de crítico (x2 de daño). Sin esta mejora el Elfo no hace críticos.');
+set('elfo', 'B', 2, 'Cada salva dispara 3 flechas en lugar de 1; las dos nuevas salen con un ángulo de 10 grados respecto a la central (una a cada lado), vuelan en línea recta y golpean a lo que se cruce.');
+set('mago', 'A', 3, 'Cada 4º hechizo lleva un aura de luz: mientras vuela, daña a los zombis a menos de 60 (8 veces su daño por segundo) y al impactar deja una zona de luz durante 4 s que hace 8 veces su daño por segundo. Daño de luz.');
+set('druida', 'A', 0, 'Cada 6 s inmoviliza 2 s a los 3 zombis más adelantados a menos de su alcance + 30 (jefes 1 s; minijefes e inmunes, no).');
+set('druida', 'B', 0, 'Cada 14 s, si no tiene lobo, suelta un lobo durante 12 s: corre hacia el zombi más cercano (velocidad 165) y lo muerde cada 0,5 s (30 de daño).');
+set('druida', 'B', 2, 'Mientras haya lobos suyos en el mapa, los héroes a menos de 150 atacan un 15% más rápido. El efecto no se acumula.');
+set('druida', 'B', 3, 'Habilidad activa, recarga 28 s. 5 polillas vuelan 12 s en espirales hacia los zombis más cercanos y les hacen 22 de daño cada 0,35 s.');
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, b) => `<td>${b ? '<b>' : ''}${esc(c)}${b ? '</b>' : ''}</td>`;
 const table = (head, rows) => `<table border="1" cellpadding="5" style="border-collapse:collapse"><tr>${head.map((h) => cell(h, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => cell(c)).join('')}</tr>`).join('')}</table>`;

@@ -11,6 +11,9 @@
 //   minis: [{ wave, n, types }] oleadas con minijefes (se reparten entre los tipos indicados).
 //   boss / bossType: jefe en la última oleada.
 
+import { MAP10, MAP11, MAP12, MAP13, MAP14, MAP15, MAP16, MAP17, MAP18, MAP19, MAP20 } from './maps.js';
+import { ENEMIES } from './enemies.js';
+
 // Piezas para construir las bifurcaciones (el tramo común + varias alternativas + el tramo final)
 const join = (...parts) => parts.flat();
 
@@ -29,31 +32,18 @@ const l9 = (a, b) =>
   );
 
 
-// ---- Niveles 11 a 20: mapa grande (30x12 casillas, zoom 2/3) para recorridos más largos
+// ---- Niveles 10 a 20: mismo tamaño que los demás, pero con varias entradas y salidas, curvas, diagonales y obstáculos (src/data/maps.js).
+// A partir del nivel 10 la siguiente oleada sale sola 10 s después de que salga el último zombi de la anterior (autoWave).
 const ALL10 = ['barbaro', 'elfo', 'alquimista', 'mago', 'lancero', 'monje', 'ingeniero', 'asedio', 'midas', 'nigromante', 'druida'];
-const BIG = { zoom: 2 / 3, towers: ALL10, ramp: true, allow: ['normal', 'velocista', 'gladiador', 'paladin', 'blindado', 'toxico', 'ignifugo', 'rigido'] };
-const SPEC = [['toxico', 3], ['ignifugo', 4], ['rigido', 5]];
-const SPEC2 = [['toxico', 2], ['ignifugo', 3], ['rigido', 4]];
+const BIG = { towers: ALL10, ramp: true, free: true, autoWave: true, allow: ['normal', 'velocista', 'gladiador', 'paladin', 'blindado', 'toxico', 'ignifugo', 'rigido', 'espectral', 'petreo'] };
+const SPEC = [['toxico', 3], ['ignifugo', 4], ['rigido', 5], ['espectral', 6], ['petreo', 7]];
+const SPEC2 = [['toxico', 2], ['ignifugo', 3], ['rigido', 4], ['espectral', 5], ['petreo', 6]];
 // Minijefes en todos los niveles 4-20: el primero en la oleada 10 (solo capitanes), luego en la 13, la 16 y la 20 (a, b, c, d = cuántos)
 const M = (a, b, c, d) => [
   { wave: 10, n: a, types: ['capitan'] },
   ...[[13, b], [16, c], [20, d]].map(([wave, n]) => ({ wave, n, types: ['capitan', 'coloso'] })),
 ];
 const mini = (a, b, c) => [{ wave: a[0], n: a[1], types: ['capitan', 'coloso'] }, { wave: b[0], n: b[1], types: ['capitan', 'coloso'] }, { wave: c[0], n: c[1], types: ['capitan', 'coloso'] }];
-
-// nivel 13: una bifurcación al principio y un tramo final largo
-const l13 = (a) => join([[-1, 5], [6, 5]], a === 'N' ? [[6, 2], [14, 2], [14, 5]] : [[6, 8], [14, 8], [14, 5]], [[21, 5], [21, 10], [26, 10], [26, 6], [30, 6]]);
-// nivel 16: bifurcación con grandes rodeos
-const l16 = (a) => join([[-1, 6], [4, 6]], a === 'N' ? [[4, 2], [12, 2], [12, 6]] : [[4, 10], [12, 10], [12, 6]], [[18, 6], [18, 1], [24, 1], [24, 10], [30, 10]]);
-// nivel 19: dos bifurcaciones seguidas (4 recorridos) y un tramo final largo
-const l19 = (a, b) =>
-  join(
-    [[-1, 6], [4, 6]],
-    a === 'N' ? [[4, 2], [10, 2], [10, 6]] : [[4, 10], [10, 10], [10, 6]],
-    [[14, 6]],
-    b === 'N' ? [[14, 3], [22, 3], [22, 6]] : [[14, 9], [22, 9], [22, 6]],
-    [[26, 6], [26, 1], [30, 1]]
-  );
 export const LEVELS = [
   {
     id: 1,
@@ -189,82 +179,81 @@ export const LEVELS = [
   {
     id: 10,
     name: 'Trono del Rey · 10 (Jefe)',
-    subtitle: 'El REY ZOMBI invoca refuerzos. 15 oleadas',
-    path: [[-1, 0], [6, 0], [6, 3], [2, 3], [2, 6], [12, 6], [12, 2], [17, 2], [17, 5], [20, 5]],
-    towers: ['barbaro', 'elfo', 'alquimista', 'mago', 'lancero', 'monje', 'ingeniero', 'asedio', 'midas', 'nigromante', 'druida'],
+    subtitle: 'DOS ENTRADAS, un cruce central y DOS SALIDAS. El REY ZOMBI invoca refuerzos',
+    routes: MAP10.routes,
+    obst: MAP10.obst,
     startSupplies: 560,
     hpScale: 2.2,
-    ramp: true,
     countMul: 1.6,
     waveCount: 15,
     armoredFrom: 7,
     minis: M(2, 3, 4, 4),
     boss: true,
     bossType: 'rey',
-    specials: [['toxico', 3], ['ignifugo', 5], ['rigido', 7]],
-    allow: ['normal', 'velocista', 'gladiador', 'paladin', 'blindado', 'toxico', 'ignifugo', 'rigido'],
+    specials: SPEC,
+    ...BIG,
   },
-  // ------------------------------------------------------------------ 11 a 20 (mapa grande)
   {
-    id: 11, name: 'Cumbres · 11', subtitle: 'Mapa grande: serpiente larga, 15 oleadas',
-    path: [[-1, 1], [26, 1], [26, 4], [3, 4], [3, 7], [26, 7], [26, 10], [30, 10]],
-    startSupplies: 600, hpScale: 2.4, countMul: 1.7, waveCount: 15, armoredFrom: 7, specials: SPEC,
+    id: 11, name: 'Cumbres · 11', subtitle: 'Una S larga con curvas y un pasillo que la cruza. Dos salidas',
+    routes: MAP11.routes, obst: MAP11.obst,
+    startSupplies: 600, hpScale: 2.4, countMul: 1.4, waveCount: 15, armoredFrom: 7, specials: SPEC,
     minis: M(2, 3, 4, 6), ...BIG,
   },
   {
-    id: 12, name: 'Laberinto · 12', subtitle: 'Muchas curvas y minijefes en 15 oleadas',
-    path: [[-1, 5], [5, 5], [5, 1], [11, 1], [11, 9], [17, 9], [17, 2], [23, 2], [23, 10], [27, 10], [27, 5], [30, 5]],
-    startSupplies: 620, hpScale: 2.6, countMul: 1.8, waveCount: 15, armoredFrom: 7, specials: SPEC,
+    id: 12, name: 'Laberinto · 12', subtitle: 'Dos caminos en diagonal que se cruzan en el centro',
+    routes: MAP12.routes, obst: MAP12.obst,
+    startSupplies: 620, hpScale: 2.6, countMul: 1.5, waveCount: 15, armoredFrom: 7, specials: SPEC,
     minis: M(2, 4, 5, 7), ...BIG,
   },
   {
-    id: 13, name: 'Bifurcación · 13', subtitle: 'BIFURCACIÓN grande al principio. 15 oleadas',
-    routes: [l13('N'), l13('S')],
-    startSupplies: 640, hpScale: 2.8, countMul: 1.9, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 13, name: 'Bifurcación · 13', subtitle: 'Una entrada que se abre en TRES caminos con tres salidas distintas',
+    routes: MAP13.routes, obst: MAP13.obst,
+    startSupplies: 640, hpScale: 2.8, countMul: 1.55, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(2, 4, 6, 8), ...BIG,
   },
   {
-    id: 14, name: 'Tres pasillos · 14', subtitle: 'Tres tramos larguísimos y rectos. 15 oleadas',
-    path: [[-1, 1], [27, 1], [27, 5], [2, 5], [2, 9], [30, 9]],
-    startSupplies: 660, hpScale: 3.0, countMul: 2.0, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 14, name: 'Tres pasillos · 14', subtitle: 'Tres entradas por arriba que se cruzan y salen por abajo',
+    routes: MAP14.routes, obst: MAP14.obst,
+    startSupplies: 660, hpScale: 3.0, countMul: 1.6, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(3, 5, 6, 9), ...BIG,
   },
   {
-    id: 15, name: 'Fortaleza · 15 (Jefe)', subtitle: 'Zombi Jefe gigante en la última de las 15 oleadas',
-    path: [[-1, 6], [4, 6], [4, 2], [10, 2], [10, 9], [16, 9], [16, 2], [22, 2], [22, 9], [26, 9], [26, 6], [30, 6]],
-    startSupplies: 700, hpScale: 3.2, countMul: 2.1, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 15, name: 'Fortaleza · 15 (Jefe)', subtitle: 'El camino rodea la muralla central. Zombi Jefe gigante en la última oleada',
+    routes: MAP15.routes, obst: MAP15.obst,
+    startSupplies: 700, hpScale: 3.2, countMul: 1.7, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(3, 5, 7, 8), boss: true, bossType: 'jefe', bossScale: 12, ...BIG,
   },
   {
-    id: 16, name: 'Rodeos · 16', subtitle: 'BIFURCACIÓN con grandes rodeos. 15 oleadas',
-    routes: [l16('N'), l16('S')],
-    startSupplies: 720, hpScale: 3.4, countMul: 2.2, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 16, name: 'Rodeos · 16', subtitle: 'Dos caminos diagonales que se cruzan: entradas y salidas opuestas',
+    routes: MAP16.routes, obst: MAP16.obst,
+    startSupplies: 720, hpScale: 3.4, countMul: 1.75, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(3, 5, 7, 9), ...BIG,
   },
   {
-    id: 17, name: 'Dragón · 17', subtitle: 'Recorrido sinuoso gigantesco. 15 oleadas',
-    path: [[-1, 10], [8, 10], [8, 6], [3, 6], [3, 2], [15, 2], [15, 8], [21, 8], [21, 3], [27, 3], [27, 7], [30, 7]],
-    startSupplies: 740, hpScale: 3.6, countMul: 2.3, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 17, name: 'Dragón · 17', subtitle: 'Serpiente de curvas cerradas y un pasillo que baja por la derecha',
+    routes: MAP17.routes, obst: MAP17.obst,
+    startSupplies: 740, hpScale: 3.6, countMul: 1.85, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(3, 6, 8, 10), ...BIG,
   },
   {
-    id: 18, name: 'Gran muralla · 18', subtitle: 'Tres pasadas por todo el mapa. 15 oleadas',
-    path: [[-1, 2], [25, 2], [25, 5], [4, 5], [4, 8], [25, 8], [25, 11], [30, 11]],
-    startSupplies: 760, hpScale: 3.8, countMul: 2.4, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 18, name: 'Gran muralla · 18', subtitle: 'Tres entradas que confluyen en el centro y una sola salida',
+    routes: MAP18.routes, obst: MAP18.obst,
+    startSupplies: 760, hpScale: 3.8, countMul: 1.9, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(4, 6, 9, 11), ...BIG,
   },
   {
-    id: 19, name: 'Cuatro caminos · 19', subtitle: 'DOS BIFURCACIONES seguidas y 15 oleadas',
-    routes: [l19('N', 'N'), l19('N', 'S'), l19('S', 'N'), l19('S', 'S')],
-    startSupplies: 800, hpScale: 4.0, countMul: 2.5, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 19, name: 'Cuatro caminos · 19', subtitle: 'Dos entradas, dos salidas y CUATRO recorridos que se cruzan',
+    routes: MAP19.routes, obst: MAP19.obst,
+    startSupplies: 800, hpScale: 4.0, countMul: 2.0, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(4, 7, 10, 12), ...BIG,
   },
   {
-    id: 20, name: 'Trono del Emperador · 20 (Jefe)', subtitle: 'El EMPERADOR ZOMBI invoca legiones. 15 oleadas',
-    path: [[-1, 0], [6, 0], [6, 11], [12, 11], [12, 0], [18, 0], [18, 11], [24, 11], [24, 3], [28, 3], [28, 8], [30, 8]],
-    startSupplies: 900, hpScale: 4.3, countMul: 2.6, waveCount: 15, armoredFrom: 7, specials: SPEC2,
+    id: 20, name: 'Trono del Emperador · 20 (Jefe)', subtitle: 'Tres entradas hacia el trono central y dos salidas. El EMPERADOR invoca legiones',
+    routes: MAP20.routes, obst: MAP20.obst,
+    startSupplies: 900, hpScale: 4.3, countMul: 2.1, waveCount: 15, armoredFrom: 7, specials: SPEC2,
     minis: M(4, 8, 11, 14), boss: true, bossType: 'emperador', bossScale: 1.6, ...BIG,
-  },];
+  },
+];
 
 // Progreso dentro del nivel (0 en la primera oleada, 1 en la última). Solo en niveles con "ramp".
 export function rampOf(level, w) {
@@ -273,6 +262,22 @@ export function rampOf(level, w) {
 
 // Oleadas masivas: la ronda 10 (y la 20 en el modo infernal)
 export const isMassive = (level, w) => !level.tutorial && (w === 10 || (level.infernal && w === 20));
+
+// Rondas 10 y 15 de los niveles 10 a 20: más variedad de zombis (con resistencias distintas), minijefes nuevos y jefes más fuertes.
+const MINI_CYCLE = ['verdugo', 'hechicero', 'abominacion'];
+function roundBoost(level, w) {
+  const k = level.id - 10; // 0 en el nivel 10 ... 10 en el nivel 20
+  const cm = Math.max(1, (level.countMul || 1) * 0.8);
+  const groups = [];
+  const bosses = [];
+  const kinds = ['ignifugo', 'toxico', 'rigido', 'espectral', 'petreo', 'blindado'].filter((t) => level.allow.includes(t));
+  kinds.forEach((type, i) => groups.push({ type, n: Math.max(2, Math.round((2 + 0.5 * k + (w === 15 ? 1 : 0)) * cm)), abreast: 2, gap: 1.2 + (i % 2) * 0.3, hpMul: 1.1 }));
+  const nMini = w === 10 ? 1 + Math.floor(k / 3) : 1 + Math.floor(k / 2);
+  for (let i = 0; i < nMini; i++) groups.push({ type: MINI_CYCLE[(k + i + (w === 15 ? 1 : 0)) % 3], n: 1, abreast: 1, gap: 3.5 });
+  if (w === 10 && k >= 2) bosses.push({ type: 'carcelero', n: 1, abreast: 1, gap: 1 });
+  if (w === 15 && k >= 2 && !level.boss) bosses.push({ type: 'plaga', n: 1, abreast: 1, gap: 1 });
+  return { groups, bosses };
+}
 
 // Grupos de zombis de la oleada w (1-based). La dificultad sube con cada oleada:
 // más cantidad, más zombis a la vez (hasta 3 de lado), tipos más duros y más vida (en GameScene).
@@ -296,6 +301,10 @@ export function waveGroups(level, w) {
         g.push({ type, n: size - a, abreast: 3, gap: 0.6, hpMul: 1.15 + 0.2 * i, massive: true, delay: 10 });
       } else g.push({ type, n: size, abreast: 3, gap: 0.6, hpMul: 1.15 + 0.2 * i, massive: true });
       if (i === 2 || i === 4) g.push({ type: i === 4 && level.id >= 5 ? 'buitre' : 'cuervo', n: Math.max(2, Math.round((4 + i) * Math.max(1, level.countMul || 1) * (level.id >= 2 && level.id <= 7 ? 0.5 : 1))), abreast: 2, gap: 0.6, hpMul: 1 + 0.15 * i, massive: true });
+    }
+    if (level.free) {
+      const b = roundBoost(level, w);
+      g.push(...b.groups.map((q) => ({ ...q, massive: true })), ...b.bosses);
     }
     return g;
   }
@@ -333,13 +342,15 @@ export function waveGroups(level, w) {
     if (w >= 6 && level.id >= 3) g.push({ type: 'buitre', n: Math.max(1, Math.round((1 + 0.5 * (w - 6)) * mul)), abreast: 1, gap: 1.8 });
     if (w >= 9 && level.id >= 5) g.push({ type: 'gargola', n: Math.max(1, Math.round((1 + 0.35 * (w - 9)) * mul)), abreast: 1, gap: 2.4 });
   }
+  const boost15 = level.free && w === 15 && !level.tutorial ? roundBoost(level, 15) : null;
+  if (boost15) g.push(...boost15.groups);
   // OLEADA FINAL: más zombis y más fuertes, con enemigos maestro (el doble de resistencia), antes del jefe
   if (!level.tutorial && w === N) {
     const out = [];
     for (const q of g) {
       const def = q.type;
       const n = Math.round(q.n * 1.3);
-      const nm = ['capitan', 'coloso', 'jinete'].includes(def) ? 0 : Math.max(1, Math.round(n * 0.4));
+      const nm = !ENEMIES[def + '_m'] ? 0 : Math.max(1, Math.round(n * 0.4)); // minijefes y jefes no tienen versión maestro
       if (n - nm > 0) out.push({ ...q, n: n - nm, hpMul: 1.2 });
       if (nm > 0) out.push({ ...q, type: def + '_m', n: nm, abreast: Math.min(2, q.abreast), gap: q.gap * 1.2, hpMul: 1.2 });
     }
@@ -347,6 +358,7 @@ export function waveGroups(level, w) {
     g.push(...out);
   }
   if (level.boss && w === N) g.push({ type: level.bossType || 'jefe', n: 1, abreast: 1, gap: 1 });
+  if (boost15) g.push(...boost15.bosses);
   return g;
 }
 

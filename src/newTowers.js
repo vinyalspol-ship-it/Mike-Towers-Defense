@@ -277,7 +277,7 @@ export const NewTowers = {
       }
       // Aullido del Druida: mientras haya lobos, las defensas cercanas disparan un 15% más rápido
       if (m.type === 'druida' && m.ups.B >= 3 && this.allies.some((a) => a.kind === 'wolf' && a.owner === m)) {
-        for (const o of this.towers) if (o !== m && D(m.x, m.y, o.x, o.y) <= 200) o.auraSpeed = Math.max(o.auraSpeed, 1.15);
+        for (const o of this.towers) if (o !== m && D(m.x, m.y, o.x, o.y) <= 150) o.auraSpeed = Math.max(o.auraSpeed, 1.15); // Aullido: no se acumula (se toma el mayor)
       }
       if (m.type === 'nigromante' && m.ups.C >= 2) m.auraDmg *= 1 + 0.1 * soul;
     }
@@ -389,7 +389,7 @@ export const NewTowers = {
 
   // ------------------------------------------------------------------ DRUIDA: raíces, lobos y ent
   ntDruid(t, s, dt) {
-    const reach = s.range + 20;
+    const reach = s.range + 30;
     // raíces: cada 6 s inmovilizan 2 s a los 3 zombis más adelantados
     if (s.roots) {
       t.rootT = (t.rootT || 0) + dt;
@@ -902,7 +902,7 @@ export const NewTowers = {
             tg = e;
           }
         }
-        const spd = 175;
+        const spd = 165;
         if (tg) {
           a.face = tg.x >= a.x ? 1 : -1;
           if (bd > 20) {
@@ -946,7 +946,7 @@ export const NewTowers = {
         a.cd -= dt;
         if (a.cd <= 0 && tg && bd <= 22 + tg.def.size * 0.3) {
           a.cd = 0.35;
-          this.damage(tg, 11 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
+          this.damage(tg, 22 * this.tierBoost(o) * (o.auraDmg || 1), { src: o });
         }
       } else if (a.kind === 'ent') {
         const o = a.owner;
@@ -1225,8 +1225,8 @@ export const NewTowers = {
       }
       case 'druida': {
         if (!live.length) return false;
-        for (let i = 0; i < 8; i++) {
-          this.allies.push({ kind: 'moth', owner: t, life: 12, cd: 0, ph: Math.random() * 6.28, ang: (i / 8) * 6.28, x: t.x + Math.cos(i) * 18, y: t.y - 10 + Math.sin(i) * 18 });
+        for (let i = 0; i < 5; i++) {
+          this.allies.push({ kind: 'moth', owner: t, life: 12, cd: 0, ph: Math.random() * 6.28, ang: (i / 5) * 6.28, x: t.x + Math.cos(i) * 18, y: t.y - 10 + Math.sin(i) * 18 });
         }
         this.addRing(t.x, t.y, 70, 0xce93d8, 0.5);
         return true;

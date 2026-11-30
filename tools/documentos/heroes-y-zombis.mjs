@@ -22,7 +22,7 @@ const firstLevel = (pred) => LEVELS.find((l) => pred(l));
 
 // ---------------------------------------------------------------- HÉROES
 let h = `<h1>Zombies Must Come Down: TWD, héroes y habilidades</h1>`;
-h += `<p>Estado actual de los ${TOWER_ORDER.length} héroes del juego, sacado del código el 27/11/2026. Los costes son los que se pagan en partida, en suministros. Cada héroe tiene 3 caminos (A, B y C) de 4 niveles; el nivel 3 solo se puede comprar en 2 caminos y el nivel 4 solo en uno. El nivel 4 del camino B es la habilidad activa.</p>`;
+h += `<p>Estado actual de los ${TOWER_ORDER.length} héroes del juego, sacado del código el 30/11/2026. Los costes son los que se pagan en partida, en suministros. Cada héroe tiene 3 caminos (A, B y C) de 4 niveles; el nivel 3 solo se puede comprar en 2 caminos y el nivel 4 solo en uno. El nivel 4 del camino B es la habilidad activa.</p>`;
 h += `<p>Tipo de daño: normal, mágico, fuego, veneno, eléctrico, oscuridad, luz o natural. Antiaéreo: puede atacar a los zombis voladores. El Alquimista, el Bárbaro, el Maestro de asedio y el Ingeniero no lo son.</p>`;
 h += `<h2>Resumen</h2>`;
 h += table(
@@ -62,7 +62,7 @@ const appears = (k) => {
 const keys = Object.keys(ENEMIES).filter((k) => !ENEMIES[k].master);
 const masters = Object.keys(ENEMIES).filter((k) => ENEMIES[k].master);
 let z = `<h1>Zombies Must Come Down: TWD, zombis</h1>`;
-z += `<p>Estado actual de los ${keys.length} zombis del juego (más ${masters.length} versiones maestro), sacado del código el 27/11/2026. Para añadir un zombi nuevo, copia una fila de la tabla de resumen o rellena la plantilla del final.</p>`;
+z += `<p>Estado actual de los ${keys.length} zombis del juego (más ${masters.length} versiones maestro), sacado del código el 30/11/2026. Para añadir un zombi nuevo, copia una fila de la tabla de resumen o rellena la plantilla del final.</p>`;
 z += `<h2>Resumen</h2>`;
 z += table(
   ['Zombi', 'Tipo', 'Vida base', 'Velocidad', 'Daño al castillo', 'Recompensa', 'Resistencias', 'Propiedades', 'Aparece desde'],
