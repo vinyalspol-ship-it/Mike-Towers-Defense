@@ -1320,10 +1320,10 @@ export const NewTowers = {
 
   ntOnWaveStart() {
     this.leakedWave = false;
-    // Diezmo de caridad (Monje B2): al empezar la ronda, +10 suministros por cada héroe en el mapa
+    // Diezmo de caridad (Monje B2): al empezar la ronda, +6 suministros por cada héroe en el mapa
     for (const t of this.towers) {
       if (t.type === 'monje' && t.ups.B >= 2) {
-        const v = 15 * this.towers.length;
+        const v = 6 * this.towers.length;
         this.supplies += v;
         this.floatText(t.x, t.y - 44, `+${v} 🛠 diezmo`, '#fff59d');
       }
@@ -1341,7 +1341,7 @@ export const NewTowers = {
         this.lives += 2; // Misericordia
         this.floatText(t.x, t.y - 44, '❤ +2', '#ff8a80');
       }
-      if (t.type === 'monje' && t.ups.B >= 3 && !this.leakedWave) this.grantFreeHero(t); // Bendición celestial
+      if (t.type === 'monje' && t.ups.B >= 3 && !this.leakedWave) this.grantUpgradeDiscount(t); // Bendición celestial
       if (t.type === 'midas' && t.ups.B >= 3) {
         const v = Math.min(100, Math.floor((t.vault || 0) * 0.2)); // Interés: +20% de lo que hay sin recaudar (máx. +100)
         if (v > 0) {

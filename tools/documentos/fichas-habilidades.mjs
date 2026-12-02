@@ -357,6 +357,10 @@ set('druida', 'B', 1, 'Suelta 3 lobos a la vez.');
 set('druida', 'B', 3, 'Habilidad activa, recarga 28 s. 5 polillas vuelan 12 s en espirales hacia los zombis más cercanos y les hacen 30 de daño cada 0,35 s.');
 set('druida', 'C', 1, 'Las astillas tienen un 50% de probabilidad de crítico (x2 más) y ignoran un 40% de la armadura (de la resistencia del zombi al daño de la astilla).');
 
+// ---- Monje (02/12/2026)
+set('monje', 'B', 1, 'Al empezar cada oleada da 6 suministros por cada héroe colocado en el mapa (el Monje incluido).');
+set('monje', 'B', 2, 'Si una oleada termina sin que ningún zombi llegue al castillo, un héroe al azar recibe un 50% de descuento en una de sus mejoras disponibles (que se pueda comprar ahora). Aparece el texto «🎁 -50%» sobre el héroe y el precio de esa mejora baja a la mitad hasta que se compra (se suma al Tributo de Midas). Si no hay ninguna mejora disponible, no pasa nada.');
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, b) => `<td>${b ? '<b>' : ''}${esc(c)}${b ? '</b>' : ''}</td>`;
 const table = (head, rows) => `<table border="1" cellpadding="5" style="border-collapse:collapse"><tr>${head.map((h) => cell(h, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => cell(c)).join('')}</tr>`).join('')}</table>`;

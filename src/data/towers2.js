@@ -66,8 +66,8 @@ export const EXTRA_TOWERS = {
         name: 'Milagros',
         tiers: [
           { name: 'Misericordia', desc: 'Oleada superada sin fugas: +2 vidas', cost: 40 },
-          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +15 suministros por cada héroe', cost: 80 },
-          { name: 'Bendición celestial', desc: 'Oleada superada sin fugas: +1 héroe gratis aleatorio', cost: 220 },
+          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +6 suministros por cada héroe', cost: 80 },
+          { name: 'Bendición celestial', desc: 'Oleada superada sin fugas: un héroe aleatorio recibe un 50% de descuento en una de sus mejoras disponibles', cost: 220 },
           { name: 'Ascensión', desc: 'ACTIVA: el héroe más cercano asciende 15 s: x2 de daño y de cadencia (50 s)', cost: 475 },
         ],
       },

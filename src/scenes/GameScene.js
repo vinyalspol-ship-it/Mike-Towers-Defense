@@ -995,6 +995,23 @@ export default class GameScene extends Phaser.Scene {
     this.panelDirty = true;
   }
 
+  // Bendición celestial (Monje B3): un héroe al azar recibe un 50% de descuento en una de sus mejoras disponibles (hasta que la compre)
+  grantUpgradeDiscount(from) {
+    const cand = [];
+    for (const t of this.towers) {
+      for (const P of PATH_KEYS) {
+        const st = this.upgradeState(t, P);
+        if (st.state === 'ok' && !(t.discounts || []).includes(st.upg.name)) cand.push({ t, P, st });
+      }
+    }
+    if (!cand.length) return;
+    const c = cand[Math.floor(Math.random() * cand.length)];
+    c.t.discounts = [...(c.t.discounts || []), c.st.upg.name];
+    this.panelDirty = true;
+    this.floatText(from.x, from.y - 60, `🎁 ${TOWERS[c.t.type].name}: -50% en ${c.st.upg.name}`, '#ffd54f');
+    this.floatText(c.t.x, c.t.y - 44, '🎁 -50%', '#ffd54f');
+  }
+
   // +1 héroe gratis al azar entre los del equipo de este nivel
   grantFreeHero(from) {
     const pool = this.team.filter((id) => towerUnlocked(this.sv, id));
@@ -1167,7 +1184,8 @@ export default class GameScene extends Phaser.Scene {
     // tutorial: las mejoras del Bárbaro cuestan la mitad y la habilidad (nivel 4) es gratis
     if (this.tut && t.type === 'barbaro') return tier === 4 ? 0 : Math.round(upg.cost * 0.5);
     const disc = this.towers.some((m) => m !== t && m.type === 'midas' && m.ups.B >= 1 && dist2(m.x, m.y, t.x, t.y) <= 150);
-    return Math.round(upg.cost * (disc ? 0.85 : 1)); // Tributo: -15%
+    const gift = (t.discounts || []).includes(upg.name) ? 0.5 : 1; // Bendición celestial: -50% en una mejora
+    return Math.round(upg.cost * (disc ? 0.85 : 1) * gift); // Tributo: -15%
   }
 
   buyUpgrade(t, P) {
@@ -1179,6 +1197,7 @@ export default class GameScene extends Phaser.Scene {
     t.invested += cost;
     t.upgSpent += cost;
     t.ups[P] += 1;
+    t.discounts = (t.discounts || []).filter((n) => n !== st.upg.name); // el descuento se gasta al comprar la mejora
     if (P === 'B' && t.ups.B >= 4) t.skillCd = 0;
     if (t.type === 'ingeniero' && P === 'C' && t.ups.C === 1) t.moveCharges = 1; // Taller móvil: ya puede mover una defensa
     this.addRing(t.x, t.y, 55, 0x66ccff, 0.4);
