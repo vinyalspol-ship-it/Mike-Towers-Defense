@@ -114,7 +114,8 @@ export const NewTowers = {
         o.soulPow = C >= 2;
         o.soulRay = C >= 3; // con 5 almas o más ataca con un rayo de energía oscura
         o.soulStorm = C >= 4;
-        o.soulMax = C >= 4 ? 20 : 10;
+        // Vínculo de almas: cada nigromante con esta habilidad aumenta en +10 el máximo de almas (máx. 40); Tormenta de almas, +10 más
+        o.soulMax = Math.min(40, 10 * Math.max(1, this.towers.filter((q) => q.type === 'nigromante' && q.ups.C >= 1).length) + (C >= 4 ? 10 : 0));
         break;
       case 'druida':
         o.dmg = 29;
@@ -274,7 +275,7 @@ export const NewTowers = {
         let spent = 0;
         const around = this.towers.filter((o) => o !== m && D(m.x, m.y, o.x, o.y) <= 150);
         around.forEach((o) => (spent += o.upgSpent || 0));
-        const boost = Math.min(2, 0.1 * Math.floor(spent / 100));
+        const boost = Math.min(6, 0.2 * Math.floor(spent / 100)); // +20% por cada 100 gastados (máx. +600%)
         around.forEach((o) => (o.auraDmg *= 1 + boost));
       }
       // Aullido del Druida: mientras haya lobos, las defensas cercanas disparan un 15% más rápido
@@ -367,7 +368,7 @@ export const NewTowers = {
         }
         break;
       case 'midas':
-        if (s.touch) {
+        if (false) { // (sustituido: el Toque dorado se aplica con cada ataque, ver ntTouch)
           t.touchT = (t.touchT || 0) + dt;
           if (t.touchT >= 3) {
             const list = this.targetsIn(t, s.range).filter((e) => !(e.goldUntil > this.now) && (!e.def.mini || s.statue));
@@ -679,19 +680,30 @@ export const NewTowers = {
   },
 
   // ---- Rey Midas: moneda (línea ida y vuelta) o rayo dorado
+  // Toque dorado (Midas A1): los zombis que toca con su ataque se vuelven dorados (los minijefes, solo con Estatua)
+  ntTouch(e, t, s) {
+    if (!s.touch || e.dead || e.goldUntil > this.now || (e.def.mini && !s.statue)) return;
+    this.ntGild(e, t);
+    this.addRing(e.x, e.y, 34, 0xffd700, 0.5);
+  },
+
   ntMidasAttack(t, s) {
     const tg = this.pickTarget(t, s.range);
     if (!tg) return;
     if (!s.coin) {
       this.effects.push({ kind: 'bolt', x: t.x, y: t.y - 10, x2: tg.x, y2: tg.y, life: 0.25, max: 0.25, color: 0xffd700 });
       this.damage(tg, s.dmg, { src: t, ignoreResist: true });
+      this.ntTouch(tg, t, s);
     } else {
       const ang = Math.atan2(tg.y - t.y, tg.x - t.x);
       const reach = s.range * 1.1;
       const angs = s.twin ? [ang - 0.1, ang + 0.1] : [ang]; // Moneda de la suerte: dos monedas
       const strike = (mul, back) => {
         angs.forEach((a) => {
-          this.ntLine(t.x, t.y, a, reach, 14).forEach((e) => this.damage(e, s.dmg * mul, { src: t }));
+          this.ntLine(t.x, t.y, a, reach, 14).forEach((e) => {
+            this.damage(e, s.dmg * mul, { src: t });
+            this.ntTouch(e, t, s);
+          });
           this.effects.push({ kind: 'line', x: t.x, y: t.y - 6, ang: a, len: reach, color: back ? 0xffe082 : 0xffd700, life: 0.2, max: 0.2, w: 4 });
         });
       };
@@ -1182,7 +1194,7 @@ export const NewTowers = {
         const base = Math.atan2(lead.y - t.y, lead.x - t.x);
         for (let i = 0; i < 8; i++) {
           const a = base + (i - 3.5) * 0.3;
-          this.projectiles.push({ kind: 'ghost', x: t.x, y: t.y - 6, ang: a, speed: 520, bounces: 5, life: 9, dmg: s.dmg * 2.5, hitAt: new Map(), src: t });
+          this.projectiles.push({ kind: 'ghost', x: t.x, y: t.y - 6, ang: a, speed: 520, bounces: 5, life: 9, dmg: s.dmg * 7, hitAt: new Map(), src: t });
         }
         this.addRing(t.x, t.y, 60, 0x90caf9, 0.5);
         return true;
@@ -1275,7 +1287,7 @@ export const NewTowers = {
 
   // ------------------------------------------------------------------ GANCHOS DE EVENTOS
   ntOnKill(e, src) {
-    if (src && src.type === 'lancero' && src.ups.C >= 3) src.combo = Math.min(3, (src.combo || 0) + 1);
+    if (src && src.type === 'lancero' && src.ups.C >= 3) src.combo = Math.min(6, (src.combo || 0) + 1); // Impulso: combo máx. x6
     if (e.turretHit && this.towers.includes(e.turretHit)) e.turretHit.turretKills = (e.turretHit.turretKills || 0) + 1;
     let scrap = 0; // suministros de Chatarrero dados por esta baja (máx. 2)
     for (const t of this.towers) {
@@ -1320,10 +1332,10 @@ export const NewTowers = {
 
   ntOnWaveStart() {
     this.leakedWave = false;
-    // Diezmo de caridad (Monje B2): al empezar la ronda, +6 suministros por cada héroe en el mapa
+    // Diezmo de caridad (Monje B2): al empezar la ronda, +10 suministros por cada héroe en el mapa
     for (const t of this.towers) {
       if (t.type === 'monje' && t.ups.B >= 2) {
-        const v = 6 * this.towers.length;
+        const v = 10 * this.towers.length;
         this.supplies += v;
         this.floatText(t.x, t.y - 44, `+${v} 🛠 diezmo`, '#fff59d');
       }

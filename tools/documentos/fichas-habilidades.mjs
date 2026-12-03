@@ -361,6 +361,18 @@ set('druida', 'C', 1, 'Las astillas tienen un 50% de probabilidad de crítico (x
 set('monje', 'B', 1, 'Al empezar cada oleada da 6 suministros por cada héroe colocado en el mapa (el Monje incluido).');
 set('monje', 'B', 2, 'Si una oleada termina sin que ningún zombi llegue al castillo, un héroe al azar recibe un 50% de descuento en una de sus mejoras disponibles (que se pueda comprar ahora). Aparece el texto «🎁 -50%» sobre el héroe y el precio de esa mejora baja a la mitad hasta que se compra (se suma al Tributo de Midas). Si no hay ninguna mejora disponible, no pasa nada.');
 
+// ---- Cambios del usuario (03/12/2026)
+set('barbaro', 'C', 3, 'x4 de daño contra los enemigos con más de un 40% de armadura (resistencia normal); se multiplica con el crítico.');
+set('elfo', 'A', 1, 'Cuenta los zombis que hay dentro de su alcance al disparar: +15% de daño por cada uno, hasta x3 como máximo.');
+M.mago.B[2] = 'Tres bolas de fuego giran sin parar alrededor del Mago, a 62 píxeles de él. Cada zombi que toca una bola (también voladores) recibe 250 de daño de fuego por segundo mientras la toque y además arde 7 s (6 de daño de fuego por segundo). Los inmunes a la quemadura no arden.';
+M.mago.B[3] = M.mago.B[3].replace('recarga 15 s', 'recarga 12 s');
+set('lancero', 'B', 3, 'Habilidad activa, recarga 28 s. 8 lanzas fantasma salen en abanico hacia el zombi más adelantado, vuelan durante 9 s y rebotan hasta 5 veces en los bordes del mapa. Cada una hace 7 veces su daño a cada zombi que toca (como mucho una vez cada 0,5 s al mismo zombi).');
+set('lancero', 'C', 2, 'Cada baja suma 1 de combo (máximo 6). El siguiente ataque con combo hace x3 de daño y llega un 20% más lejos por cada punto, y el combo vuelve a 0.');
+set('monje', 'B', 1, 'Al empezar cada oleada da 10 suministros por cada héroe colocado en el mapa (el Monje incluido).');
+set('midas', 'A', 0, 'Los zombis que toca con su ataque (rayo o moneda) se vuelven dorados (no minijefes). Dorado: da +50% de suministros al morir; dura 10 minutos (en la práctica, el resto de la partida).');
+set('midas', 'C', 2, 'Suma lo que se ha gastado en mejoras de los héroes a menos de 150: +20% de daño para esos héroes por cada 100 suministros, hasta +600%.');
+set('nigromante', 'C', 0, 'Cada zombi que muere a menos de su alcance + 40 le da 1 alma. El máximo de almas es de 10 por cada Nigromante con esta mejora (hasta 40; con Tormenta de almas, 10 más). Se ve un contador encima.');
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const cell = (c, b) => `<td>${b ? '<b>' : ''}${esc(c)}${b ? '</b>' : ''}</td>`;
 const table = (head, rows) => `<table border="1" cellpadding="5" style="border-collapse:collapse"><tr>${head.map((h) => cell(h, true)).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => cell(c)).join('')}</tr>`).join('')}</table>`;

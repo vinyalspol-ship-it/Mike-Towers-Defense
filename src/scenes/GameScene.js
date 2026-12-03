@@ -2055,6 +2055,11 @@ export default class GameScene extends Phaser.Scene {
           const a = t.orbAng + (i * Math.PI * 2) / nOrb;
           if (dist2(t.x + Math.cos(a) * 62, t.y + Math.sin(a) * 62, e.x, e.y) <= 14 + e.def.size * 0.3) {
             this.damage(e, 250 * dt, { src: t, dtype: 'fuego', dot: true });
+            if (!e.dead && !e.def.noFire) { // las bolas queman 7 s
+              e.burnUntil = Math.max(e.burnUntil || 0, this.now + 7);
+              e.burnDps = Math.max(e.burnDps || 0, 6 * this.tierBoost(t));
+              e.burnSrc = t;
+            }
             break;
           }
         }
@@ -2112,7 +2117,7 @@ export default class GameScene extends Phaser.Scene {
               hit *= s.critMult;
               this.critText(e);
             }
-            if ((e.def.boss || e.def.mini) && s.boss5) hit *= 4; // Conquistador: x4
+            if (s.boss5 && (e.res.normal || 0) > 0.4) hit *= 4; // Conquistador: x4 a los enemigos con más de un 40% de armadura
             this.damage(e, hit, { src: t });
             // el empujón solo afecta a UN zombi por golpe (el objetivo principal)
             if (s.knock && e === target && !e.dead && this.canPush(e)) e.dist = Math.max(0, e.dist - 15.4); // empuja un 30% menos que antes (22)
@@ -2133,7 +2138,7 @@ export default class GameScene extends Phaser.Scene {
         const inRange = this.targetsIn(t, s.range);
         if (!inRange.length) return;
         t.volley += 1;
-        const mult = (s.density ? Math.min(3, 1 + 0.1 * inRange.length) : 1) * (s.triple && t.volley % 4 === 0 ? 3 : 1);
+        const mult = (s.density ? Math.min(3, 1 + 0.15 * inRange.length) : 1) * (s.triple && t.volley % 4 === 0 ? 3 : 1);
         for (let i = 0; i < s.arrows; i++) {
           const target = inRange[i % inRange.length];
           this.projectiles.push({

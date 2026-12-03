@@ -36,7 +36,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Punta de acero', desc: '+40% de daño al zombi que va en cabeza', cost: 35 },
           { name: 'Duelo', desc: 'El zombi con más vida a tiro recibe x1,5 de su daño', cost: 60 },
-          { name: 'Impulso', desc: 'Cada baja: el siguiente golpe hace x3 y llega más lejos (combo máx. x3)', cost: 200 },
+          { name: 'Impulso', desc: 'Cada baja: el siguiente golpe hace x3 y llega más lejos (combo máx. x6)', cost: 200 },
           { name: 'Lanza del rey', desc: 'Ignora el 50% de la resistencia de los enemigos', cost: 430 },
         ],
       },
@@ -66,7 +66,7 @@ export const EXTRA_TOWERS = {
         name: 'Milagros',
         tiers: [
           { name: 'Misericordia', desc: 'Oleada superada sin fugas: +2 vidas', cost: 40 },
-          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +6 suministros por cada héroe', cost: 80 },
+          { name: 'Diezmo de caridad', desc: 'Al empezar cada ronda: +10 suministros por cada héroe', cost: 80 },
           { name: 'Bendición celestial', desc: 'Oleada superada sin fugas: un héroe aleatorio recibe un 50% de descuento en una de sus mejoras disponibles', cost: 220 },
           { name: 'Ascensión', desc: 'ACTIVA: el héroe más cercano asciende 15 s: x2 de daño y de cadencia (50 s)', cost: 475 },
         ],
@@ -176,7 +176,7 @@ export const EXTRA_TOWERS = {
       A: {
         name: 'Toque dorado',
         tiers: [
-          { name: 'Toque', desc: 'Cada 3 s vuelve dorado a un zombi (+50% de suministros)', cost: 55 },
+          { name: 'Toque', desc: 'Los zombis que toca con su ataque se vuelven dorados (+50% de suministros)', cost: 55 },
           { name: 'Frágil como el oro', desc: 'Los dorados pierden un 30% de su armadura', cost: 90 },
           { name: 'Estatua', desc: 'Toque también afecta a minijefes: los aturde 5 s', cost: 300 },
           { name: 'Midas verdadero', desc: 'Los zombis dorados dan un 20% más de oro y suministros (máx. 3 acumulaciones)', cost: 645 },
@@ -196,7 +196,7 @@ export const EXTRA_TOWERS = {
         tiers: [
           { name: 'Moneda lanzada', desc: 'Lanza monedas que dañan y vuelven a él', cost: 55 },
           { name: 'Moneda de la suerte', desc: 'Ahora lanza dos monedas en vez de una', cost: 90 },
-          { name: 'Inversión armamentística', desc: 'Por cada 100 suministros gastados en mejoras de héroes cercanos: +10% de daño (máx. +200%)', cost: 460 },
+          { name: 'Inversión armamentística', desc: 'Por cada 100 suministros gastados en mejoras de héroes cercanos: +20% de daño (máx. +600%)', cost: 460 },
           { name: 'Cofre del tirano', desc: 'El último zombi de cada oleada suelta un cofre de 15 x nº de oleada', cost: 645 },
         ],
       },
@@ -234,7 +234,7 @@ export const EXTRA_TOWERS = {
       C: {
         name: 'Almas',
         tiers: [
-          { name: 'Vínculo de almas', desc: 'Cada baja cerca le carga un alma (contador encima). Cada nigromante con esto da 1 alma global (máx. 40)', cost: 45 },
+          { name: 'Vínculo de almas', desc: 'Cada baja cerca le carga un alma (contador encima). Cada nigromante con esta habilidad aumenta en +10 el máximo de almas. (máx. 40)', cost: 45 },
           { name: 'Poder de las almas', desc: 'Cada alma da +10% de daño a nigromantes y a sus invocaciones', cost: 80 },
           { name: 'Rayo de almas', desc: 'Con 5 almas o más ataca con un rayo de energía oscura que atraviesa a todos los de su línea de ataque (x3 de daño)', cost: 260 },
           { name: 'Tormenta de almas', desc: 'El Rayo de almas gana +10% de daño por cada alma a partir de la 5ª, y más longitud y grosor con cada una. Máx. 20 almas', cost: 560 },

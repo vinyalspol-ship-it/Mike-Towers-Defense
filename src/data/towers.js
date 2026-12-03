@@ -45,7 +45,7 @@ export const TOWERS = {
           { name: 'Ojo letal', desc: '+20% prob. de crítico', cost: 35 },
           { name: 'Golpe brutal', desc: 'Los críticos hacen x3 (en vez de x2)', cost: 55 }, // inventada
           { name: 'Ataque múltiple', desc: 'Cada 4 ataques hace un ataque triple (tres golpes seguidos)', cost: 110 },
-          { name: 'Conquistador', desc: 'x4 de daño a jefes y minijefes', cost: 200 },
+          { name: 'Conquistador', desc: 'x4 de daño a enemigos con mas de 40% de armadura', cost: 200 },
         ],
       },
     },
@@ -65,7 +65,7 @@ export const TOWERS = {
         name: 'Arquero ágil',
         tiers: [
           { name: 'Disparo rápido', desc: 'Dispara un 35% más rápido', cost: 40 },
-          { name: 'Cazador', desc: '+10% daño por zombi cercano (máx. x3)', cost: 60 },
+          { name: 'Cazador', desc: '+15% daño por zombi cercano (máx. x3)', cost: 60 },
           {
             name: 'Magia oscura',
             desc: 'Daño de oscuridad, +1 de penetración y Tasa de Ultracrítico: +5%',
@@ -159,7 +159,7 @@ export const TOWERS = {
     color: 0x2874a6,
     cost: 80,
     desc: 'Daño en área.',
-    skill: { name: 'Orbe arcano', icon: '🔮', cooldown: 15 },
+    skill: { name: 'Orbe arcano', icon: '🔮', cooldown: 12 },
     paths: {
       A: {
         name: 'Arcanista',
@@ -190,10 +190,10 @@ export const TOWERS = {
             doc: 'Carga un disparo volcánico cada 3 ataques. El disparo volcánico hace el doble de daño, tiene un radio de explosión un poco más grande y prende a los enemigos en llamas.',
             cost: 90,
           },
-          { name: 'Fuego orbital', desc: 'Aparecen 3 bolas de fuego que giran alrededor del mago y hacen 120 de daño por segundo a los enemigos que entran en contacto', cost: 125 },
+          { name: 'Fuego orbital', desc: 'Aparecen 3 bolas de fuego que giran alrededor del mago y hacen 120 de daño por segundo a los enemigos que entran en contacto. Las bolas queman a los enemigos por 7 segundos', cost: 125 },
           {
             name: 'Orbe arcano',
-            desc: 'ACTIVA: carga 5 s un orbe que se divide en 3, persigue a los 3 zombis con más vida y los congela 6 s (15 s)',
+            desc: 'ACTIVA: carga 5 s un orbe que se divide en 3, persigue a los 3 zombis con más vida y los congela 6 s (12 s)',
             doc: 'ACTIVA: el Mago carga una bola de magia sobre su cabeza durante 5 s. Después se fragmenta en 3 orbes púrpura que, con trayectorias curvas, van hacia los 3 zombis con más vida. Cada orbe hace el daño de 20 hechizos del Mago (el primero, de 60) y congela 6 s a su zombi, también a jefes y minijefes. El segundo y el tercer orbe hacen el daño en área. Recarga: 15 s.',
             cost: 220,
           },
@@ -311,8 +311,9 @@ Object.assign(FIXED_COST.nigromante, { 'Maldición de debilidad': 90, 'Contagio'
 // Balance del 30/11 (segunda tanda)
 Object.assign(FIXED_COST.elfo, { 'Ejecutor': 210 });
 FIXED_COST.lancero = Object.assign(FIXED_COST.lancero || {}, { 'Temor': 270 });
-FIXED_COST.midas = Object.assign(FIXED_COST.midas || {}, { 'Interés': 210, 'Moneda lanzada': 35, 'Moneda de la suerte': 70, 'Inversión armamentística': 250 });
-Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40, 'Hechizo veloz': 60 });
+FIXED_COST.midas = Object.assign(FIXED_COST.mago, { 'Hechizo veloz': 80, 'Eco arcano': 280, 'Supernova': 410, 'Orbe doble': 210, 'Cadena de rayos': 270 });
+Object.assign(FIXED_COST.midas || {}, { 'Interés': 150, 'Moneda lanzada': 35, 'Moneda de la suerte': 70, 'Inversión armamentística': 250, 'Frágil como el oro': 120, 'Cofre del tirano': 335 });
+Object.assign(FIXED_COST.mago, { 'Explosión mayor': 40 });
 FIXED_COST.monje = { 'Misericordia': 40, 'Bendición celestial': 160 };
 for (const [id, list] of Object.entries(FIXED_COST)) {
   for (const u of Object.values(TOWERS[id].paths).flatMap((p) => p.tiers)) if (list[u.name] !== undefined) u.cost = list[u.name];
